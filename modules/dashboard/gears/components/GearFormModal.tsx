@@ -1,0 +1,295 @@
+'use client';
+
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import Image from 'next/image';
+import { Loader2 } from 'lucide-react';
+import { Modal } from '@/components/Modal';
+import { StatusBanner } from '@/components/StatusFeedback';
+import {
+  gearFormSchema,
+  type AdminGear,
+  type GearFormValues,
+} from '@/modules/dashboard/gears/gears.schema';
+import {
+  buttonPrimaryCls,
+  buttonSecondaryCls,
+  errorCls,
+  helperTextCls,
+  inputCls,
+  labelCls,
+  numberInputCls,
+  textareaCls,
+} from '@/utils/form-styles';
+import { validateImageFile } from '@/utils/image-validation';
+
+interface GearFormModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  editingItem: AdminGear | null;
+  defaultSortOrder: number;
+  isSubmitting: boolean;
+  serverError: string | null;
+  onSubmitValues: (input: {
+    values: GearFormValues;
+    imageFile: File | null;
+  }) => void;
+}
+
+function GearFormBody({
+  editingItem,
+  defaultSortOrder,
+  isSubmitting,
+  serverError,
+  onClose,
+  onSubmitValues,
+}: Omit<GearFormModalProps, 'isOpen'>) {
+  const [title, setTitle] = useState(editingItem?.title ?? '');
+  const [description, setDescription] = useState(editingItem?.description ?? '');
+  const [sortOrder, setSortOrder] = useState(
+    String(editingItem?.sort_order ?? defaultSortOrder),
+  );
+  const [isActive, setIsActive] = useState(editingItem?.is_active ?? true);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [imageError, setImageError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<
+    Partial<Record<'title' | 'description' | 'sort_order', string>>
+  >({});
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
+
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] ?? null;
+    event.target.value = '';
+    if (!file) return;
+
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      setImageError(validationError);
+      setSelectedFile(null);
+      setPreviewUrl(null);
+      return;
+    }
+
+    setImageError(null);
+    setSelectedFile(file);
+    setPreviewUrl(URL.createObjectURL(file));
+  };
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const parsed = gearFormSchema.safeParse({
+      title,
+      description,
+      sort_order: sortOrder,
+      is_active: isActive,
+    });
+
+    if (!parsed.success) {
+      const nextErrors: Partial<
+        Record<'title' | 'description' | 'sort_order', string>
+      > = {};
+      for (const issue of parsed.error.issues) {
+        const key = issue.path[0];
+        if (
+          (key === 'title' || key === 'description' || key === 'sort_order') &&
+          !nextErrors[key]
+        ) {
+          nextErrors[key] = issue.message;
+        }
+      }
+      setErrors(nextErrors);
+      return;
+    }
+
+    setErrors({});
+    onSubmitValues({ values: parsed.data, imageFile: selectedFile });
+  };
+
+  const activePreviewUrl = previewUrl || editingItem?.image_url || null;
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      {serverError ? <StatusBanner variant="error" message={serverError} /> : null}
+
+      <div>
+        <label htmlFor="gear-title" className={labelCls}>
+          Nama Perangkat
+        </label>
+        <input
+          id="gear-title"
+          type="text"
+          value={title}
+          onChange={(e) => {
+            setTitle(e.target.value);
+            if (errors.title) setErrors((p) => ({ ...p, title: undefined }));
+          }}
+          disabled={isSubmitting}
+          placeholder="Contoh: Sony A7 IV + 35mm f/1.4 GM"
+          className={inputCls}
+        />
+        {errors.title ? <p className={errorCls}>{errors.title}</p> : null}
+      </div>
+
+      <div>
+        <label htmlFor="gear-description" className={labelCls}>
+          Deskripsi
+        </label>
+        <textarea
+          id="gear-description"
+          value={description}
+          onChange={(e) => {
+            setDescription(e.target.value);
+            if (errors.description) {
+              setErrors((p) => ({ ...p, description: undefined }));
+            }
+          }}
+          disabled={isSubmitting}
+          placeholder="Jelaskan kegunaan perangkat saat produksi..."
+          className={textareaCls}
+        />
+        {errors.description ? (
+          <p className={errorCls}>{errors.description}</p>
+        ) : null}
+      </div>
+
+      <div className="space-y-2.5 rounded-[var(--radius-sm)] border border-border bg-surface-subtle/50 p-3.5">
+        <label htmlFor="gear-image-input" className={labelCls}>
+          Foto Perangkat (JPG, PNG, WebP — maks. 5 MB)
+        </label>
+
+        {activePreviewUrl ? (
+          <div className="relative aspect-[16/9] w-full overflow-hidden rounded-[var(--radius-sm)] border border-border bg-surface">
+            <Image
+              src={activePreviewUrl}
+              alt={title || 'Pratinjau foto perangkat'}
+              fill
+              unoptimized
+              sizes="(min-width: 640px) 460px, 90vw"
+              className="object-cover object-center"
+            />
+          </div>
+        ) : null}
+
+        <input
+          id="gear-image-input"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={handleFileChange}
+          disabled={isSubmitting}
+          className="block w-full cursor-pointer text-xs text-ink-muted file:mr-3 file:cursor-pointer file:rounded-[var(--radius-sm)] file:border file:border-border-strong file:bg-surface file:px-3 py-1.5 file:py-1.5 file:text-xs file:font-medium file:text-ink hover:file:bg-surface-subtle"
+        />
+        <p className={helperTextCls}>
+          Opsional saat menambah perangkat, atau pilih berkas baru untuk mengganti
+          foto saat ini.
+        </p>
+        {imageError ? <p className={errorCls}>{imageError}</p> : null}
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-end">
+        <div>
+          <label htmlFor="gear-sort-order" className={labelCls}>
+            Urutan Tampil
+          </label>
+          <input
+            id="gear-sort-order"
+            type="number"
+            min={0}
+            step={1}
+            value={sortOrder}
+            onChange={(e) => {
+              setSortOrder(e.target.value);
+              if (errors.sort_order) {
+                setErrors((p) => ({ ...p, sort_order: undefined }));
+              }
+            }}
+            disabled={isSubmitting}
+            className={numberInputCls}
+          />
+          {errors.sort_order ? (
+            <p className={errorCls}>{errors.sort_order}</p>
+          ) : null}
+        </div>
+
+        <label className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] border border-border bg-surface-subtle/60 px-3.5 py-2.5 text-sm text-ink">
+          <input
+            type="checkbox"
+            checked={isActive}
+            onChange={(e) => setIsActive(e.target.checked)}
+            disabled={isSubmitting}
+            className="h-4 w-4 accent-primary"
+          />
+          <span>Tampilkan di halaman publik</span>
+        </label>
+      </div>
+
+      <div className="flex justify-end gap-3 border-t border-border pt-4">
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={isSubmitting}
+          className={buttonSecondaryCls}
+        >
+          Batal
+        </button>
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className={buttonPrimaryCls}
+        >
+          {isSubmitting ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <span>Menyimpan...</span>
+            </>
+          ) : editingItem ? (
+            <span>Simpan Perubahan</span>
+          ) : (
+            <span>Tambah Perangkat</span>
+          )}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export function GearFormModal({
+  isOpen,
+  onClose,
+  editingItem,
+  defaultSortOrder,
+  isSubmitting,
+  serverError,
+  onSubmitValues,
+}: GearFormModalProps) {
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={() => {
+        if (!isSubmitting) onClose();
+      }}
+      title={editingItem ? 'Ubah Perangkat' : 'Tambah Perangkat Baru'}
+      description="Kelola nama, deskripsi, dan foto perangkat produksi."
+      size="lg"
+      closeOnBackdrop={!isSubmitting}
+      closeOnEscape={!isSubmitting}
+    >
+      <GearFormBody
+        key={editingItem?.id ?? `new-${defaultSortOrder}`}
+        editingItem={editingItem}
+        defaultSortOrder={defaultSortOrder}
+        isSubmitting={isSubmitting}
+        serverError={serverError}
+        onClose={onClose}
+        onSubmitValues={onSubmitValues}
+      />
+    </Modal>
+  );
+}

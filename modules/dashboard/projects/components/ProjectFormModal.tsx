@@ -1,0 +1,500 @@
+'use client';
+
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import Image from 'next/image';
+import { Film, Loader2, Trash2 } from 'lucide-react';
+import { Modal } from '@/components/Modal';
+import { StatusBanner } from '@/components/StatusFeedback';
+import {
+  projectFormSchema,
+  slugifyTitle,
+  type AdminProject,
+  type ProjectFormValues,
+} from '@/modules/dashboard/projects/projects.schema';
+import {
+  buttonPrimaryCls,
+  buttonSecondaryCls,
+  errorCls,
+  helperTextCls,
+  inputCls,
+  labelCls,
+  numberInputCls,
+  textareaCls,
+} from '@/utils/form-styles';
+import { validateImageFile } from '@/utils/image-validation';
+import { formatFileSize, validateVideoFile } from '@/utils/media-processor';
+
+interface ProjectFormModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  editingItem: AdminProject | null;
+  defaultSortOrder: number;
+  isSubmitting: boolean;
+  isDeletingVideo: boolean;
+  serverError: string | null;
+  onDeleteExistingVideo: (projectId: string) => void;
+  onSubmitValues: (input: {
+    values: ProjectFormValues;
+    coverFile: File | null;
+    coverWatermark: boolean;
+    videoFile: File | null;
+  }) => void;
+}
+
+function ProjectFormBody({
+  editingItem,
+  defaultSortOrder,
+  isSubmitting,
+  isDeletingVideo,
+  serverError,
+  onClose,
+  onDeleteExistingVideo,
+  onSubmitValues,
+}: Omit<ProjectFormModalProps, 'isOpen'>) {
+  const [title, setTitle] = useState(editingItem?.title ?? '');
+  const [slug, setSlug] = useState(editingItem?.slug ?? '');
+  const [slugEditedManually, setSlugEditedManually] = useState(
+    Boolean(editingItem),
+  );
+  const [description, setDescription] = useState(editingItem?.description ?? '');
+  const [eventDate, setEventDate] = useState(
+    editingItem?.event_date ? editingItem.event_date.slice(0, 10) : '',
+  );
+  const [location, setLocation] = useState(editingItem?.location ?? '');
+  const [sortOrder, setSortOrder] = useState(
+    String(editingItem?.sort_order ?? defaultSortOrder),
+  );
+  const [isPublished, setIsPublished] = useState(
+    editingItem?.is_published ?? true,
+  );
+  const [isFeatured, setIsFeatured] = useState(
+    editingItem?.is_featured ?? false,
+  );
+
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null);
+  const [coverWatermark, setCoverWatermark] = useState(
+    editingItem?.cover_has_watermark ?? true,
+  );
+  const [coverError, setCoverError] = useState<string | null>(null);
+
+  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [videoPreviewUrl, setVideoPreviewUrl] = useState<string | null>(null);
+  const [videoError, setVideoError] = useState<string | null>(null);
+
+  const [errors, setErrors] = useState<
+    Partial<Record<keyof ProjectFormValues, string>>
+  >({});
+
+  useEffect(() => {
+    return () => {
+      if (coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl);
+    };
+  }, [coverPreviewUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
+    };
+  }, [videoPreviewUrl]);
+
+  const handleTitleChange = (nextTitle: string) => {
+    setTitle(nextTitle);
+    if (!slugEditedManually) {
+      setSlug(slugifyTitle(nextTitle));
+    }
+    if (errors.title) setErrors((p) => ({ ...p, title: undefined }));
+  };
+
+  const handleCoverSelect = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] ?? null;
+    event.target.value = '';
+    if (!file) return;
+
+    const err = validateImageFile(file);
+    if (err) {
+      setCoverError(err);
+      setCoverFile(null);
+      setCoverPreviewUrl(null);
+      return;
+    }
+
+    setCoverError(null);
+    setCoverFile(file);
+    setCoverPreviewUrl(URL.createObjectURL(file));
+  };
+
+  const handleVideoSelect = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] ?? null;
+    event.target.value = '';
+    if (!file) return;
+
+    const err = validateVideoFile(file);
+    if (err) {
+      setVideoError(err);
+      setVideoFile(null);
+      setVideoPreviewUrl(null);
+      return;
+    }
+
+    setVideoError(null);
+    setVideoFile(file);
+    setVideoPreviewUrl(URL.createObjectURL(file));
+  };
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const parsed = projectFormSchema.safeParse({
+      title,
+      slug,
+      description,
+      event_date: eventDate,
+      location,
+      sort_order: sortOrder,
+      is_published: isPublished,
+      is_featured: isFeatured,
+    });
+
+    if (!parsed.success) {
+      const nextErrors: Partial<Record<keyof ProjectFormValues, string>> = {};
+      for (const issue of parsed.error.issues) {
+        const key = issue.path[0] as keyof ProjectFormValues | undefined;
+        if (key && !nextErrors[key]) {
+          nextErrors[key] = issue.message;
+        }
+      }
+      setErrors(nextErrors);
+      return;
+    }
+
+    setErrors({});
+    onSubmitValues({
+      values: parsed.data,
+      coverFile,
+      coverWatermark,
+      videoFile,
+    });
+  };
+
+  const activeCoverUrl = coverPreviewUrl || editingItem?.cover_image_url || null;
+  const activeVideoUrl = videoPreviewUrl || editingItem?.video_url || null;
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      {serverError ? <StatusBanner variant="error" message={serverError} /> : null}
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="project-title" className={labelCls}>
+            Judul Proyek
+          </label>
+          <input
+            id="project-title"
+            type="text"
+            value={title}
+            onChange={(e) => handleTitleChange(e.target.value)}
+            disabled={isSubmitting}
+            placeholder="Contoh: Pernikahan Rina & Dimas"
+            className={inputCls}
+          />
+          {errors.title ? <p className={errorCls}>{errors.title}</p> : null}
+        </div>
+
+        <div>
+          <label htmlFor="project-slug" className={labelCls}>
+            Slug URL
+          </label>
+          <input
+            id="project-slug"
+            type="text"
+            value={slug}
+            onChange={(e) => {
+              setSlugEditedManually(true);
+              setSlug(e.target.value);
+              if (errors.slug) setErrors((p) => ({ ...p, slug: undefined }));
+            }}
+            disabled={isSubmitting}
+            placeholder="pernikahan-rina-dimas"
+            className={inputCls}
+          />
+          {errors.slug ? <p className={errorCls}>{errors.slug}</p> : null}
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor="project-description" className={labelCls}>
+          Deskripsi Proyek
+        </label>
+        <textarea
+          id="project-description"
+          value={description}
+          onChange={(e) => {
+            setDescription(e.target.value);
+            if (errors.description) {
+              setErrors((p) => ({ ...p, description: undefined }));
+            }
+          }}
+          disabled={isSubmitting}
+          placeholder="Ceritakan suasana acara, konsep pencahayaan, atau detail liputan..."
+          className={textareaCls}
+        />
+        {errors.description ? (
+          <p className={errorCls}>{errors.description}</p>
+        ) : null}
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div>
+          <label htmlFor="project-event-date" className={labelCls}>
+            Tanggal Acara
+          </label>
+          <input
+            id="project-event-date"
+            type="date"
+            value={eventDate}
+            onChange={(e) => setEventDate(e.target.value)}
+            disabled={isSubmitting}
+            className={inputCls}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="project-location" className={labelCls}>
+            Lokasi
+          </label>
+          <input
+            id="project-location"
+            type="text"
+            value={location}
+            onChange={(e) => {
+              setLocation(e.target.value);
+              if (errors.location) {
+                setErrors((p) => ({ ...p, location: undefined }));
+              }
+            }}
+            disabled={isSubmitting}
+            placeholder="Contoh: Yogyakarta"
+            className={inputCls}
+          />
+          {errors.location ? <p className={errorCls}>{errors.location}</p> : null}
+        </div>
+
+        <div>
+          <label htmlFor="project-sort-order" className={labelCls}>
+            Urutan Tampil
+          </label>
+          <input
+            id="project-sort-order"
+            type="number"
+            min={0}
+            step={1}
+            value={sortOrder}
+            onChange={(e) => {
+              setSortOrder(e.target.value);
+              if (errors.sort_order) {
+                setErrors((p) => ({ ...p, sort_order: undefined }));
+              }
+            }}
+            disabled={isSubmitting}
+            className={numberInputCls}
+          />
+          {errors.sort_order ? (
+            <p className={errorCls}>{errors.sort_order}</p>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] border border-border bg-surface-subtle/60 px-3.5 py-2.5 text-sm text-ink">
+          <input
+            type="checkbox"
+            checked={isPublished}
+            onChange={(e) => setIsPublished(e.target.checked)}
+            disabled={isSubmitting}
+            className="h-4 w-4 accent-primary"
+          />
+          <span>Terbitkan ke daftar publik (is_published)</span>
+        </label>
+
+        <label className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] border border-border bg-surface-subtle/60 px-3.5 py-2.5 text-sm text-ink">
+          <input
+            type="checkbox"
+            checked={isFeatured}
+            onChange={(e) => setIsFeatured(e.target.checked)}
+            disabled={isSubmitting}
+            className="h-4 w-4 accent-primary"
+          />
+          <span>Tandai sebagai Proyek Pilihan (is_featured)</span>
+        </label>
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 border-t border-border pt-5 sm:grid-cols-2">
+        <div className="space-y-3 rounded-[var(--radius-sm)] border border-border bg-surface-subtle/40 p-4">
+          <label htmlFor="project-cover-input" className={labelCls}>
+            Sampul Proyek (JPG, PNG, WebP)
+          </label>
+
+          {activeCoverUrl ? (
+            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[var(--radius-sm)] border border-border bg-surface">
+              <Image
+                src={activeCoverUrl}
+                alt={title || 'Pratinjau sampul proyek'}
+                fill
+                unoptimized
+                sizes="(min-width: 640px) 320px, 90vw"
+                className="object-cover object-center"
+              />
+            </div>
+          ) : (
+            <div className="flex aspect-[16/10] items-center justify-center rounded-[var(--radius-sm)] border border-dashed border-border-strong bg-surface text-xs text-ink-muted">
+              Belum ada sampul dipilih
+            </div>
+          )}
+
+          <input
+            id="project-cover-input"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handleCoverSelect}
+            disabled={isSubmitting}
+            className="block w-full cursor-pointer text-xs text-ink-muted file:mr-3 file:cursor-pointer file:rounded-[var(--radius-sm)] file:border file:border-border-strong file:bg-surface file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink"
+          />
+
+          <label className="flex cursor-pointer items-center gap-2 text-xs text-ink-muted">
+            <input
+              type="checkbox"
+              checked={coverWatermark}
+              onChange={(e) => setCoverWatermark(e.target.checked)}
+              disabled={isSubmitting}
+              className="h-3.5 w-3.5 accent-primary"
+            />
+            <span>Terapkan watermark halus (© Brian Chandra)</span>
+          </label>
+
+          {coverError ? <p className={errorCls}>{coverError}</p> : null}
+        </div>
+
+        <div className="space-y-3 rounded-[var(--radius-sm)] border border-border bg-surface-subtle/40 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="project-video-input" className={labelCls}>
+              Video Highlight (maks. 5 MB)
+            </label>
+            {editingItem?.video_url && !videoFile ? (
+              <button
+                type="button"
+                onClick={() => onDeleteExistingVideo(editingItem.id)}
+                disabled={isSubmitting || isDeletingVideo}
+                className="inline-flex items-center gap-1 text-xs font-medium text-danger hover:underline disabled:opacity-50"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{isDeletingVideo ? 'Menghapus...' : 'Hapus Video'}</span>
+              </button>
+            ) : null}
+          </div>
+
+          {activeVideoUrl ? (
+            <div className="overflow-hidden rounded-[var(--radius-sm)] border border-border bg-[#0b111e]">
+              <video
+                key={activeVideoUrl}
+                controls
+                playsInline
+                preload="metadata"
+                className="aspect-video w-full object-contain"
+              >
+                <source src={activeVideoUrl} />
+                Peramban tidak mendukung pratinjau video ini.
+              </video>
+            </div>
+          ) : (
+            <div className="flex aspect-video flex-col items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border border-dashed border-border-strong bg-surface text-xs text-ink-muted">
+              <Film className="h-5 w-5" aria-hidden="true" />
+              <span>Maks. 1 video (MP4 / WebM / MOV)</span>
+            </div>
+          )}
+
+          <input
+            id="project-video-input"
+            type="file"
+            accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+            onChange={handleVideoSelect}
+            disabled={isSubmitting}
+            className="block w-full cursor-pointer text-xs text-ink-muted file:mr-3 file:cursor-pointer file:rounded-[var(--radius-sm)] file:border file:border-border-strong file:bg-surface file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink"
+          />
+
+          <p className={helperTextCls}>
+            {videoFile
+              ? `Terpilih: ${videoFile.name} (${formatFileSize(videoFile.size)})`
+              : 'Batas keras: maksimal 5 MB (5.242.880 byte), diunggah via presigned URL.'}
+          </p>
+          {videoError ? <p className={errorCls}>{videoError}</p> : null}
+        </div>
+      </div>
+
+      <div className="flex justify-end gap-3 border-t border-border pt-4">
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={isSubmitting}
+          className={buttonSecondaryCls}
+        >
+          Batal
+        </button>
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className={buttonPrimaryCls}
+        >
+          {isSubmitting ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <span>Menyimpan &amp; Mengunggah...</span>
+            </>
+          ) : editingItem ? (
+            <span>Simpan Perubahan</span>
+          ) : (
+            <span>Buat Proyek</span>
+          )}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export function ProjectFormModal({
+  isOpen,
+  onClose,
+  editingItem,
+  defaultSortOrder,
+  isSubmitting,
+  isDeletingVideo,
+  serverError,
+  onDeleteExistingVideo,
+  onSubmitValues,
+}: ProjectFormModalProps) {
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={() => {
+        if (!isSubmitting) onClose();
+      }}
+      title={editingItem ? 'Ubah Proyek & Media Utama' : 'Tambah Proyek Baru'}
+      description="Kelola detail proyek, sampul berwatermark opsional, dan maksimal 1 video highlight (<= 5 MB)."
+      size="lg"
+      closeOnBackdrop={!isSubmitting}
+      closeOnEscape={!isSubmitting}
+    >
+      <ProjectFormBody
+        key={editingItem?.id ?? `new-${defaultSortOrder}`}
+        editingItem={editingItem}
+        defaultSortOrder={defaultSortOrder}
+        isSubmitting={isSubmitting}
+        isDeletingVideo={isDeletingVideo}
+        serverError={serverError}
+        onClose={onClose}
+        onDeleteExistingVideo={onDeleteExistingVideo}
+        onSubmitValues={onSubmitValues}
+      />
+    </Modal>
+  );
+}

@@ -1,0 +1,412 @@
+'use client';
+
+import { useState } from 'react';
+import Image from 'next/image';
+import { Calendar, Film, Images, MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+  ConfirmDeleteModal,
+  DashboardEmptyState,
+  DashboardListSkeleton,
+  StatusBanner,
+} from '@/components/StatusFeedback';
+import { isApiError } from '@/lib/api-client';
+import { formatIndonesianDate } from '@/modules/public/home/home.utils';
+import { ProjectFormModal } from '@/modules/dashboard/projects/components/ProjectFormModal';
+import { ProjectGalleryModal } from '@/modules/dashboard/projects/components/ProjectGalleryModal';
+import {
+  useAdminProjectsQuery,
+  useCreateProjectMutation,
+  useDeleteProjectMutation,
+  useDeleteProjectVideoMutation,
+  useUpdateProjectMutation,
+  useUploadProjectCoverMutation,
+  useUploadProjectVideoMutation,
+} from '@/modules/dashboard/projects/projects.hooks';
+import type {
+  AdminProject,
+  ProjectFormValues,
+} from '@/modules/dashboard/projects/projects.schema';
+import {
+  buttonDangerSubtleCls,
+  buttonPrimaryCls,
+  buttonSecondaryCls,
+} from '@/utils/form-styles';
+
+export function ProjectsPage() {
+  const { data: projects = [], isLoading, isError, error, refetch } =
+    useAdminProjectsQuery();
+
+  const createMutation = useCreateProjectMutation();
+  const updateMutation = useUpdateProjectMutation();
+  const deleteMutation = useDeleteProjectMutation();
+  const uploadCoverMutation = useUploadProjectCoverMutation();
+  const uploadVideoMutation = useUploadProjectVideoMutation();
+  const deleteVideoMutation = useDeleteProjectVideoMutation();
+
+  const [formModalOpen, setFormModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<AdminProject | null>(null);
+  const [galleryProject, setGalleryProject] = useState<AdminProject | null>(
+    null,
+  );
+  const [deletingProject, setDeletingProject] = useState<AdminProject | null>(
+    null,
+  );
+  const [modalError, setModalError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{
+    variant: 'success' | 'error' | 'warning';
+    message: string;
+  } | null>(null);
+
+  const openCreateModal = () => {
+    setEditingItem(null);
+    setModalError(null);
+    setFormModalOpen(true);
+  };
+
+  const openEditModal = (project: AdminProject) => {
+    setEditingItem(project);
+    setModalError(null);
+    setFormModalOpen(true);
+  };
+
+  const handleSubmitProject = async ({
+    values,
+    coverFile,
+    coverWatermark,
+    videoFile,
+  }: {
+    values: ProjectFormValues;
+    coverFile: File | null;
+    coverWatermark: boolean;
+    videoFile: File | null;
+  }) => {
+    setModalError(null);
+
+    try {
+      const saved = editingItem
+        ? await updateMutation.mutateAsync({ id: editingItem.id, values })
+        : await createMutation.mutateAsync(values);
+
+      const mediaWarnings: string[] = [];
+
+      if (coverFile) {
+        try {
+          await uploadCoverMutation.mutateAsync({
+            projectId: saved.id,
+            file: coverFile,
+            applyWatermark: coverWatermark,
+          });
+        } catch (coverErr) {
+          mediaWarnings.push(
+            `Sampul gagal diunggah (${
+              isApiError(coverErr) ? coverErr.message : 'kendala jaringan'
+            })`,
+          );
+        }
+      }
+
+      if (videoFile) {
+        try {
+          await uploadVideoMutation.mutateAsync({
+            projectId: saved.id,
+            file: videoFile,
+          });
+        } catch (videoErr) {
+          mediaWarnings.push(
+            `Video gagal diunggah (${
+              isApiError(videoErr)
+                ? videoErr.message
+                : videoErr instanceof Error
+                  ? videoErr.message
+                  : 'kendala jaringan'
+            })`,
+          );
+        }
+      }
+
+      setFormModalOpen(false);
+      setEditingItem(null);
+
+      if (mediaWarnings.length > 0) {
+        setFeedback({
+          variant: 'warning',
+          message: `Proyek "${values.title}" tersimpan, namun: ${mediaWarnings.join('; ')}.`,
+        });
+      } else {
+        setFeedback({
+          variant: 'success',
+          message: editingItem
+            ? `Proyek "${values.title}" berhasil diperbarui.`
+            : `Proyek "${values.title}" berhasil dibuat.`,
+        });
+      }
+    } catch (err) {
+      setModalError(
+        isApiError(err) ? err.message : 'Gagal menyimpan data proyek.',
+      );
+    }
+  };
+
+  const handleDeleteExistingVideo = (projectId: string) => {
+    deleteVideoMutation.mutate(projectId, {
+      onSuccess: () => {
+        setEditingItem((prev) =>
+          prev && prev.id === projectId
+            ? { ...prev, video_url: null, video_mime_type: null }
+            : prev,
+        );
+        setFeedback({
+          variant: 'success',
+          message: 'Video proyek berhasil dihapus.',
+        });
+      },
+      onError: (err) => {
+        setModalError(
+          isApiError(err) ? err.message : 'Gagal menghapus video proyek.',
+        );
+      },
+    });
+  };
+
+  const handleConfirmDeleteProject = () => {
+    if (!deletingProject) return;
+    const deletedTitle = deletingProject.title;
+
+    deleteMutation.mutate(deletingProject.id, {
+      onSuccess: () => {
+        setDeletingProject(null);
+        setFeedback({
+          variant: 'success',
+          message: `Proyek "${deletedTitle}" berhasil dihapus.`,
+        });
+      },
+      onError: (err) => {
+        setDeletingProject(null);
+        setFeedback({
+          variant: 'error',
+          message: isApiError(err) ? err.message : 'Gagal menghapus proyek.',
+        });
+      },
+    });
+  };
+
+  const nextSortOrder =
+    projects.length > 0
+      ? Math.max(...projects.map((p) => p.sort_order)) + 1
+      : 1;
+
+  const isSubmitting =
+    createMutation.isPending ||
+    updateMutation.isPending ||
+    uploadCoverMutation.isPending ||
+    uploadVideoMutation.isPending;
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6">
+      <header className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">
+            Proyek &amp; Galeri Media
+          </h1>
+          <p className="mt-1.5 text-sm text-ink-muted">
+            Kelola katalog proyek acara/pernikahan, sampul, 1 video highlight
+            (maks. 5 MB), dan galeri foto per proyek.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={openCreateModal}
+          className={`${buttonPrimaryCls} w-full shrink-0 sm:w-auto`}
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          <span>Tambah Proyek</span>
+        </button>
+      </header>
+
+      {feedback ? (
+        <StatusBanner
+          variant={feedback.variant}
+          message={feedback.message}
+          onDismiss={() => setFeedback(null)}
+        />
+      ) : null}
+
+      {isLoading ? (
+        <DashboardListSkeleton rows={4} />
+      ) : isError ? (
+        <div className="space-y-4">
+          <StatusBanner
+            variant="error"
+            message={
+              isApiError(error) ? error.message : 'Gagal memuat daftar proyek.'
+            }
+          />
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            className={buttonSecondaryCls}
+          >
+            Muat Ulang Data
+          </button>
+        </div>
+      ) : projects.length === 0 ? (
+        <DashboardEmptyState
+          title="Belum ada proyek"
+          description="Buat proyek pertama Anda lalu unggah foto sampul, video highlight (maks. 5 MB), dan galeri foto."
+          action={
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className={buttonPrimaryCls}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>Tambah Proyek</span>
+            </button>
+          }
+        />
+      ) : (
+        <div className="divide-y divide-border rounded-[var(--radius-md)] border border-border bg-surface">
+          {projects.map((project) => {
+            const formattedDate = formatIndonesianDate(project.event_date);
+
+            return (
+              <div
+                key={project.id}
+                className="flex flex-col justify-between gap-5 p-4 sm:px-5 sm:py-5 lg:flex-row lg:items-center"
+              >
+                <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
+                  <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden rounded-[var(--radius-sm)] border border-border bg-surface-subtle sm:w-44">
+                    {project.cover_image_url ? (
+                      <Image
+                        src={project.cover_image_url}
+                        alt={project.title}
+                        fill
+                        unoptimized
+                        sizes="176px"
+                        className="object-cover object-center"
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center px-2 text-center text-xs text-ink-muted">
+                        Tanpa sampul
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="min-w-0 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded bg-surface-subtle px-2 py-0.5 text-xs font-medium tabular-nums text-ink-muted">
+                        Urutan {project.sort_order}
+                      </span>
+                      <h2 className="text-base font-semibold text-ink">
+                        {project.title}
+                      </h2>
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                          project.is_published
+                            ? 'bg-success-soft text-success'
+                            : 'bg-surface-subtle text-ink-muted'
+                        }`}
+                      >
+                        {project.is_published ? 'Publik' : 'Draf'}
+                      </span>
+                      {project.is_featured ? (
+                        <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent-ink">
+                          Pilihan
+                        </span>
+                      ) : null}
+                      {project.video_url ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary-ink">
+                          <Film className="h-3 w-3" aria-hidden="true" />
+                          <span>Video</span>
+                        </span>
+                      ) : null}
+                    </div>
+
+                    {project.description ? (
+                      <p className="line-clamp-2 max-w-2xl text-sm text-ink-muted">
+                        {project.description}
+                      </p>
+                    ) : null}
+
+                    <div className="flex flex-wrap items-center gap-4 text-xs text-ink-muted">
+                      {formattedDate ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{formattedDate}</span>
+                        </span>
+                      ) : null}
+                      {project.location ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{project.location}</span>
+                        </span>
+                      ) : null}
+                      <span className="tabular-nums">
+                        {project.project_images.length} foto galeri
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+                  <button
+                    type="button"
+                    onClick={() => setGalleryProject(project)}
+                    className={`${buttonSecondaryCls} col-span-2 sm:col-span-1`}
+                  >
+                    <Images className="h-4 w-4 text-primary-ink" aria-hidden="true" />
+                    <span>Galeri Foto</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openEditModal(project)}
+                    className={buttonSecondaryCls}
+                  >
+                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Ubah &amp; Media</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeletingProject(project)}
+                    className={buttonDangerSubtleCls}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Hapus</span>
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <ProjectFormModal
+        isOpen={formModalOpen}
+        onClose={() => setFormModalOpen(false)}
+        editingItem={editingItem}
+        defaultSortOrder={nextSortOrder}
+        isSubmitting={isSubmitting}
+        isDeletingVideo={deleteVideoMutation.isPending}
+        serverError={modalError}
+        onDeleteExistingVideo={handleDeleteExistingVideo}
+        onSubmitValues={(payload) => void handleSubmitProject(payload)}
+      />
+
+      <ProjectGalleryModal
+        key={galleryProject?.id ?? 'gallery-closed'}
+        project={galleryProject}
+        onClose={() => setGalleryProject(null)}
+      />
+
+      <ConfirmDeleteModal
+        isOpen={Boolean(deletingProject)}
+        onClose={() => setDeletingProject(null)}
+        onConfirm={handleConfirmDeleteProject}
+        title="Hapus Proyek"
+        itemName={deletingProject?.title ?? ''}
+        isDeleting={deleteMutation.isPending}
+      />
+    </div>
+  );
+}
