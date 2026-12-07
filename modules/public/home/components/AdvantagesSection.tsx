@@ -1,6 +1,6 @@
 'use client';
 
-import { SpotlightCard, TiltMediaFrame } from '@/components/InteractiveSurface';
+import { TiltMediaFrame } from '@/components/InteractiveSurface';
 import { SkeletonImage } from '@/components/SkeletonImage';
 import { EditorialCameraCanvas } from '@/modules/public/home/components/EditorialCameraCanvas';
 import { LookbookHeader } from '@/modules/public/home/components/LookbookHeader';
@@ -40,66 +40,58 @@ export function AdvantagesSection({
             <SectionErrorNotice message={errorMessage} onRetry={onRetry} />
           </div>
         ) : (
-          <div className="grid w-full grid-cols-1 items-center gap-5 sm:gap-6 lg:grid-cols-12 lg:gap-10">
-            <div className="space-y-4 lg:col-span-8">
-              <div className="space-y-1.5">
-                <h2 className="font-serif text-[clamp(1.85rem,3.5vw,3.1rem)] leading-[1.0] font-normal tracking-[-0.025em] text-ink book-title-reveal">
-                  Pendekatan{' '}
-                  <span className="italic text-primary-ink">di Balik Lensa</span>
-                </h2>
-                <p className="max-w-[52ch] text-xs leading-relaxed text-ink-muted sm:text-[13px] book-reveal book-reveal-delay-1">
-                  Dalam setiap proyek, setiap keputusan visual berpijak pada
-                  ketepatan cahaya, ritme alami, serta rasa hormat pada momen
-                  yang sedang berlangsung.
-                </p>
-              </div>
-
-              {advantages.length === 0 ? (
-                <SectionEmptyState message="Daftar keunggulan belum tersedia saat ini." />
-              ) : (
-                <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 book-reveal book-reveal-delay-1">
-                  {advantages.map((item) => (
-                    <SpotlightCard
-                      as="li"
-                      key={item.id}
-                      className="group relative overflow-hidden rounded-[var(--radius-md)] border border-border/80 bg-surface-subtle/60 px-3.5 py-2.5 backdrop-blur-xs transition-[border-color,background-color,transform] duration-200 hover:-translate-y-0.5 hover:border-accent/60 hover:bg-surface/95 sm:px-4 sm:py-3"
-                    >
-                      <div className="relative z-10 flex items-stretch gap-3">
-                        <span
-                          aria-hidden="true"
-                          className="w-0.5 shrink-0 rounded-full bg-border-strong transition-colors duration-200 group-hover:bg-accent"
-                        />
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <h3 className="font-serif text-[16px] leading-snug font-normal tracking-tight text-ink transition-colors duration-200 group-hover:text-primary-ink sm:text-[17px]">
-                            {item.point_text}
-                          </h3>
-                          {item.description ? (
-                            <p className="line-clamp-3 text-xs leading-relaxed text-ink-muted">
-                              {item.description}
-                            </p>
-                          ) : null}
-                        </div>
-                      </div>
-                    </SpotlightCard>
-                  ))}
-                </ul>
-              )}
-            </div>
-
-            <div className="lg:col-span-4 book-reveal-scale book-reveal-delay-2">
+          <div className="w-full space-y-6 sm:space-y-7">
+            <div className="book-reveal-scale">
               <TiltMediaFrame
                 showCorners
-                className="relative aspect-[21/9] w-full overflow-hidden rounded-[var(--radius-sm)] bg-surface-subtle sm:aspect-[16/9] lg:aspect-[4/5] lg:max-h-[60dvh]"
+                className="relative min-h-[185px] w-full overflow-hidden rounded-[2px] bg-surface-subtle sm:aspect-[24/9] sm:min-h-[210px] lg:aspect-auto lg:h-[34dvh]"
               >
                 <SkeletonImage
                   src="/images/frame-photo.jpg"
                   alt="Momen candid pasangan yang diabadikan secara natural"
                   fill
-                  sizes="(min-width: 1024px) 32vw, 100vw"
-                  className="object-cover object-center transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                  sizes="(min-width: 1024px) 85vw, 100vw"
+                  className="object-cover object-center transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.025]"
                 />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#060a14]/90 via-[#060a14]/35 to-transparent"
+                />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col justify-between gap-2 px-5 pb-4 sm:flex-row sm:items-end sm:px-7 sm:pb-5">
+                  <h2 className="font-serif text-[clamp(1.75rem,3.6vw,3.15rem)] leading-[0.98] font-normal tracking-[-0.025em] text-[#f8fafc] book-title-reveal">
+                    Pendekatan{' '}
+                    <span className="italic text-[#e2c799]">di Balik Lensa</span>
+                  </h2>
+                  <p className="hidden max-w-sm text-right text-xs leading-relaxed text-[#e2e8f0]/85 md:block book-reveal book-reveal-delay-1">
+                    Ketepatan cahaya, ritme alami, dan rasa hormat pada setiap
+                    momen yang sedang berlangsung.
+                  </p>
+                </div>
               </TiltMediaFrame>
             </div>
+
+            {advantages.length === 0 ? (
+              <SectionEmptyState message="Daftar keunggulan belum tersedia saat ini." />
+            ) : (
+              <ul className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3 book-reveal book-reveal-delay-1">
+                {advantages.map((item) => (
+                  <li key={item.id} className="group space-y-1.5">
+                    <span
+                      aria-hidden="true"
+                      className="mb-2 block h-px w-7 bg-accent/75 transition-all duration-300 group-hover:w-14 group-hover:bg-accent"
+                    />
+                    <h3 className="font-serif text-base leading-snug font-normal tracking-tight text-ink transition-colors duration-200 group-hover:text-primary-ink sm:text-[17px]">
+                      {item.point_text}
+                    </h3>
+                    {item.description ? (
+                      <p className="line-clamp-3 text-xs leading-relaxed text-ink-muted">
+                        {item.description}
+                      </p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
       </div>

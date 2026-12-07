@@ -56,13 +56,13 @@ export function ClosingThankYouSection({
 
       <LookbookHeader brandName={brandName} sectionTitle="Penutup" />
 
-      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-5 pt-1 pb-24 sm:px-10 sm:py-5 md:pb-10 lg:px-14">
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-5 pt-1 pb-24 sm:px-10 sm:py-5 md:pb-8 lg:px-14">
         {isLoading ? (
           <SectionLoadingSkeleton variant="split" />
         ) : (
-          <div className="grid w-full grid-cols-1 items-center gap-5 lg:grid-cols-12 lg:gap-12">
+          <div className="grid w-full grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-12">
             <div className="order-2 space-y-4 sm:space-y-5 lg:order-1 lg:col-span-7">
-              <h2 className="font-serif text-[clamp(2.65rem,7vw,6rem)] leading-[0.88] font-normal tracking-[-0.025em] text-ink book-title-reveal">
+              <h2 className="font-serif text-[clamp(3rem,7.8vw,6.8rem)] leading-[0.86] font-normal tracking-[-0.03em] text-ink book-title-reveal">
                 Terima{' '}
                 <span className="italic text-primary-ink">Kasih.</span>
               </h2>
@@ -73,7 +73,7 @@ export function ClosingThankYouSection({
                   : `Setiap acara menyimpan cerita yang hanya hadir satu kali. Hubungi ${displayName} secara langsung untuk meminta tautan akses portofolio lengkap maupun konsultasi jadwal liputan.`}
               </p>
 
-              <div className="space-y-3 border-t border-border pt-4 book-reveal book-reveal-delay-2">
+              <div className="space-y-3.5 border-t border-border/80 pt-4 book-reveal book-reveal-delay-2">
                 {profile?.city ? (
                   <p className="inline-flex items-center gap-2 text-xs text-ink-muted sm:text-sm">
                     <MapPin
@@ -84,14 +84,14 @@ export function ClosingThankYouSection({
                   </p>
                 ) : null}
 
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
                   {whatsappHref ? (
                     <a
                       href={whatsappHref}
                       target="_blank"
                       rel="noopener noreferrer"
                       data-cursor="interactive"
-                      className="group inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-sm)] bg-primary px-4 py-2 text-xs font-medium text-primary-foreground transition-[background-color,transform] duration-200 hover:-translate-y-0.5 hover:bg-primary-hover active:scale-[0.98] sm:text-sm"
+                      className="group inline-flex min-h-10 items-center gap-2 rounded-[2px] bg-primary px-5 py-2.5 text-xs font-medium text-primary-foreground transition-[background-color,transform] duration-200 hover:-translate-y-0.5 hover:bg-primary-hover active:scale-[0.98] sm:text-sm"
                     >
                       <MessageCircle className="h-4 w-4" aria-hidden="true" />
                       <span>
@@ -112,10 +112,10 @@ export function ClosingThankYouSection({
                           : 'Permintaan Akses Portfolio Lengkap',
                       )}`}
                       data-cursor="interactive"
-                      className="inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-sm)] border border-border-strong bg-surface/80 px-4 py-2 text-xs font-medium text-ink transition-[border-color,color,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:text-primary-ink sm:text-sm"
+                      className="inline-flex min-h-10 items-center gap-2 border-b border-border-strong pb-0.5 text-xs font-medium text-ink transition-colors duration-200 hover:border-primary hover:text-primary-ink sm:text-sm"
                     >
                       <Mail
-                        className="h-4 w-4 text-primary-ink"
+                        className="h-3.5 w-3.5 text-accent-ink"
                         aria-hidden="true"
                       />
                       <span>Kirim Email</span>
@@ -127,7 +127,7 @@ export function ClosingThankYouSection({
                       type="button"
                       onClick={() => bookScroll.goToSection(0)}
                       data-cursor="interactive"
-                      className="group inline-flex min-h-10 items-center gap-1.5 rounded-[var(--radius-sm)] border border-border px-4 py-2 text-xs font-medium text-ink-muted transition-[border-color,color,transform] duration-200 hover:-translate-y-0.5 hover:border-border-strong hover:text-ink sm:text-sm"
+                      className="group inline-flex min-h-10 items-center gap-1.5 text-xs font-medium text-ink-muted transition-colors duration-200 hover:text-ink sm:text-sm"
                     >
                       <ChevronUp
                         className="h-4 w-4 text-primary-ink transition-transform duration-200 group-hover:-translate-y-0.5"
@@ -139,29 +139,38 @@ export function ClosingThankYouSection({
                 </div>
 
                 {socialLinks.length > 0 ? (
-                  <div className="flex flex-wrap items-center gap-5 pt-0.5 text-xs font-medium text-ink-muted">
-                    {socialLinks.map((social) => (
-                      <a
-                        key={social.label}
-                        href={social.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        data-cursor="interactive"
-                        className="inline-flex min-h-8 items-center underline decoration-border-strong underline-offset-4 transition-colors hover:text-primary-ink hover:decoration-primary-ink"
-                      >
-                        {social.label}
-                      </a>
+                  <nav
+                    aria-label="Tautan media sosial"
+                    className="flex flex-wrap items-center gap-3 pt-0.5 text-xs font-medium text-ink-muted"
+                  >
+                    {socialLinks.map((social, idx) => (
+                      <span key={social.label} className="inline-flex items-center gap-3">
+                        {idx > 0 ? (
+                          <span aria-hidden="true" className="text-border-strong">
+                            /
+                          </span>
+                        ) : null}
+                        <a
+                          href={social.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          data-cursor="interactive"
+                          className="inline-flex min-h-8 items-center underline decoration-border-strong/70 underline-offset-4 transition-colors hover:text-primary-ink hover:decoration-primary-ink"
+                        >
+                          {social.label}
+                        </a>
+                      </span>
                     ))}
-                  </div>
+                  </nav>
                 ) : null}
               </div>
             </div>
 
             <figure className="order-1 flex flex-col items-center lg:order-2 lg:col-span-5 lg:items-end book-reveal-scale book-reveal-delay-1">
-              <div className="w-fit space-y-3">
+              <div className="w-fit space-y-2.5 bg-surface-subtle/35 p-2 sm:p-3">
                 <TiltMediaFrame
                   showCorners
-                  className="inline-flex max-w-full overflow-hidden rounded-[var(--radius-sm)]"
+                  className="inline-flex max-w-full overflow-hidden rounded-[2px]"
                 >
                   {isCustomDbPhoto ? (
                     <SkeletonImage
@@ -171,8 +180,8 @@ export function ClosingThankYouSection({
                       height={profile?.profile_image_height || 1209}
                       priority
                       unoptimized
-                      loadingPlaceholderClassName="min-h-[26dvh] min-w-[200px] sm:min-h-[34dvh] sm:min-w-[260px] lg:min-h-[50dvh] lg:min-w-[320px]"
-                      className="h-auto max-h-[32dvh] w-auto max-w-full object-contain sm:max-h-[40dvh] lg:max-h-[64dvh]"
+                      loadingPlaceholderClassName="min-h-[26dvh] min-w-[200px] sm:min-h-[34dvh] sm:min-w-[260px] lg:min-h-[54dvh] lg:min-w-[320px]"
+                      className="h-auto max-h-[34dvh] w-auto max-w-full object-contain sm:max-h-[42dvh] lg:max-h-[68dvh]"
                     />
                   ) : (
                     <SkeletonImage
@@ -181,16 +190,15 @@ export function ClosingThankYouSection({
                       width={538}
                       height={955}
                       priority
-                      loadingPlaceholderClassName="min-h-[26dvh] min-w-[200px] sm:min-h-[34dvh] sm:min-w-[260px] lg:min-h-[50dvh] lg:min-w-[320px]"
-                      className="h-auto max-h-[32dvh] w-auto max-w-full object-contain sm:max-h-[40dvh] lg:max-h-[64dvh]"
+                      loadingPlaceholderClassName="min-h-[26dvh] min-w-[200px] sm:min-h-[34dvh] sm:min-w-[260px] lg:min-h-[54dvh] lg:min-w-[320px]"
+                      className="h-auto max-h-[34dvh] w-auto max-w-full object-contain sm:max-h-[42dvh] lg:max-h-[68dvh]"
                     />
                   )}
                 </TiltMediaFrame>
-                <figcaption className="flex w-full items-center justify-between gap-4 text-xs text-ink-muted">
+                <figcaption className="flex w-full items-center justify-between gap-4 px-0.5 text-xs text-ink-muted">
                   <span className="font-serif italic text-ink">
-                    {displayName}
+                    {displayName} — 2026
                   </span>
-                  <span className="tabular-nums">2026</span>
                 </figcaption>
               </div>
             </figure>

@@ -102,7 +102,7 @@ export function ProjectImagesGallerySection({
               <figure key={item.id} className="break-inside-avoid space-y-1.5">
                 <TiltMediaFrame
                   showCorners
-                  className="overflow-hidden rounded-[var(--radius-sm)] bg-canvas"
+                  className="overflow-hidden rounded-[2px] bg-canvas"
                 >
                   <button
                     type="button"
@@ -126,7 +126,11 @@ export function ProjectImagesGallerySection({
                     />
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute right-2.5 bottom-2.5 z-20 hidden items-center gap-1.5 rounded-full border border-[#f8fafc]/25 bg-[#0b111e]/75 px-2.5 py-1 text-[11px] font-medium text-[#f8fafc] opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100 sm:inline-flex"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 z-10 hidden h-14 bg-gradient-to-t from-[#060a14]/55 to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100 sm:block"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute right-2.5 bottom-2.5 z-20 hidden items-center gap-1.5 rounded-[2px] border border-[#f8fafc]/25 bg-[#0b111e]/75 px-2.5 py-1 text-[11px] font-medium text-[#f8fafc] opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100 sm:inline-flex"
                     >
                       <Expand className="h-3 w-3 text-[#d4b483]" />
                       <span>Perbesar</span>

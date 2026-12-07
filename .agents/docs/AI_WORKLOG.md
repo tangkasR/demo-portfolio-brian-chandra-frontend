@@ -716,3 +716,24 @@ Format tiap entri baru:
   - Audit statis: `STYLE_HITS=0`, seluruh 9 aset `public/images/` aktif terpakai.
   - `npm run lint` dan `npx tsc --noEmit` lulus (exit code 0, tanpa warning/error).
   - `npm run build` lulus penuh di Turbopack (exit code 0, seluruh 15 rute terkompilasi bersih).
+
+
+
+## [Editorial Monograph Redesign] - Rombak Tata Letak & Gaya Konten Publik (`/`) dan `/portfolio/[token]` Bebas Kotak SaaS
+- **Tanggal & Waktu:** 2026-12-07 23:42 WIB
+- **Ringkasan Perubahan:** Merombak total tata letak dan komposisi visual seluruh section publik `/` dan `/portfolio/[token]` menjadi monograf fotografi editorial — mempertahankan palet Oxford/Sapphire Blue + Obsidian-Navy/Porcelain + Warm Champagne, tema Light/Dark, `EditorialCameraCanvas`, dan mekanika `BookScrollContainer` `100dvh`, sambil menghapus kotak-kotak kartu bergaya SaaS, menaikkan dominasi fotografi, dan memberi ritme visual berbeda pada setiap bab agar muat rapi di `<= 100dvh`.
+- **File Diubah:**
+  - `components/OpeningScreen.tsx` (*framed full-bleed monograph cover* terpusat dengan bingkai arsitektural tipis, tipografi `Newsreader` monumental, dan tombol `rounded-[2px]`)
+  - `modules/public/home/components/PersonalInfoSection.tsx` (potret berbingkai alas tonal hingga `76dvh` di desktop, nama monograf, kontak *unboxed* dengan pemisah `/`)
+  - `modules/public/home/components/ServicesSection.tsx` (membalik ritme: plat editorial dominan `74dvh` di kiri, kisi 2 kolom *unboxed hairline ledger* tanpa angka dan tanpa kotak di kanan)
+  - `modules/public/home/components/AdvantagesSection.tsx` (komposisi panoramik horizontal penuh di atas dengan judul pada vignette gelap bawah + kisi manifesto terbuka 3 kolom tanpa kotak, tanpa angka, dan tanpa *caption*)
+  - `modules/public/home/components/GearsSection.tsx` (masker `.clip-camera-steps` diperbesar hingga `400px`, plakat spesifikasi tergaris, serta daftar kategori *unboxed* berpenanda garis kiri Warm Champagne dan tag item minimalis dengan titik fokus aktif)
+  - `modules/public/home/components/WorkflowsSection.tsx` (diagram pohon bercabang horizontal selang-seling atas/bawah di desktop agar semua tahap muat rapi dalam `100dvh`, serta vertical spine bersih di mobile/tablet tanpa kotak)
+  - `modules/public/home/components/PublicProjectsSection.tsx` (pameran galeri foto `16/10` *unboxed* berujung tegas `rounded-[2px]`, lencana `"Kurasi Pilihan"` di pojok foto, dan pita CTA penuh tanpa kotak)
+  - `modules/public/home/components/ClosingThankYouSection.tsx` (kolofon monograf `"Terima Kasih."` berpotret alas tonal + caption `Nama — 2026`)
+  - `modules/public/share/components/{ProjectCoverOpeningScreen,ProjectDetailVideoSection,ProjectImagesGallerySection}.tsx` (bingkai arsitektural tipis & judul besar pada sampul proyek, *cinema letterbox screening frame* tanpa kotak kartu untuk video highlight, serta tepi fine-art `rounded-[2px]` pada galeri 2–4 kolom)
+  - `.agents/docs/{ARCHITECTURE.md,AI_WORKLOG.md}` (diperbarui)
+- **Verifikasi:**
+  - Audit statis: `STYLE_HITS=0`, seluruh 9 aset `public/images/` aktif terpakai.
+  - `npm run lint` dan `npx tsc --noEmit` lulus (exit code 0, tanpa warning/error).
+  - `npm run build` lulus penuh di Turbopack (exit code 0, seluruh 15 rute terkompilasi bersih).

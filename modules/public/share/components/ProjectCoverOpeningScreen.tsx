@@ -54,7 +54,12 @@ export function ProjectCoverOpeningScreen({
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b111e]/95 via-[#0b111e]/45 to-[#0b111e]/45"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#060a14]/95 via-[#060a14]/45 to-[#060a14]/45"
+      />
+
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-3.5 z-[5] border border-[#f8fafc]/12 sm:inset-6"
       />
 
       <header className="relative z-10 flex items-center justify-between gap-2 px-4 py-4 sm:gap-4 sm:px-10 sm:py-6 lg:px-14">
@@ -90,16 +95,16 @@ export function ProjectCoverOpeningScreen({
         </div>
       </header>
 
-      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col justify-end px-5 pb-24 sm:px-10 sm:pb-14 lg:px-14">
-        <div className="max-w-2xl space-y-5">
-          <div className="h-px w-14 bg-[#d4b483]" aria-hidden="true" />
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col justify-end px-6 pb-24 sm:px-12 sm:pb-14 lg:px-16">
+        <div className="max-w-3xl space-y-5">
+          <div className="h-px w-16 bg-[#d4b483]" aria-hidden="true" />
 
-          <h2 className="font-serif text-4xl leading-[1.08] font-normal tracking-tight text-[#f8fafc] sm:text-6xl">
+          <h2 className="font-serif text-[clamp(2.4rem,6.5vw,5.75rem)] leading-[0.94] font-normal tracking-[-0.025em] text-[#f8fafc]">
             {project.title}
           </h2>
 
           {formattedDate || project.location ? (
-            <div className="flex flex-wrap items-center gap-5 text-sm text-[#f1f5f9]/80">
+            <div className="flex flex-wrap items-center gap-5 text-sm text-[#f1f5f9]/85">
               {formattedDate ? (
                 <span className="inline-flex items-center gap-2">
                   <Calendar className="h-4 w-4 text-[#d4b483]" aria-hidden="true" />
@@ -115,11 +120,11 @@ export function ProjectCoverOpeningScreen({
             </div>
           ) : null}
 
-          <div className="flex flex-wrap items-center gap-5 pt-3">
+          <div className="flex flex-wrap items-center gap-5 border-t border-[#f8fafc]/15 pt-5">
             <button
               type="button"
               onClick={onOpenProject}
-              className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-sm)] bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition-[background-color,transform] duration-150 hover:bg-primary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b483]"
+              className="inline-flex min-h-11 items-center justify-center rounded-[2px] border border-primary/80 bg-primary px-7 py-3 text-sm font-medium tracking-wide text-primary-foreground transition-[background-color,border-color,transform] duration-150 hover:border-[#d4b483]/60 hover:bg-primary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b483]"
             >
               Buka Project
             </button>
@@ -128,7 +133,7 @@ export function ProjectCoverOpeningScreen({
               <button
                 type="button"
                 onClick={nextSection}
-                className="inline-flex min-h-10 items-center gap-2 text-xs font-medium text-[#f1f5f9]/75 transition-colors hover:text-[#f8fafc]"
+                className="inline-flex min-h-10 items-center gap-2 text-xs font-medium text-[#f1f5f9]/80 transition-colors hover:text-[#f8fafc]"
               >
                 <span>Lewati ke proyek berikutnya</span>
                 <ChevronDown className="h-4 w-4" aria-hidden="true" />

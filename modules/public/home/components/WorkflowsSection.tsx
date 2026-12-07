@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { SpotlightCard, TiltMediaFrame } from '@/components/InteractiveSurface';
+import { TiltMediaFrame } from '@/components/InteractiveSurface';
 import { SkeletonImage } from '@/components/SkeletonImage';
 import { EditorialCameraCanvas } from '@/modules/public/home/components/EditorialCameraCanvas';
 import { LookbookHeader } from '@/modules/public/home/components/LookbookHeader';
@@ -20,46 +20,30 @@ interface WorkflowsSectionProps {
   onRetry?: () => void;
 }
 
-function BlueprintStep({
+function StepAnnotation({
   step,
-  align,
   isHighlighted,
-  onFocus,
-  onBlur,
+  align = 'left',
 }: {
   step: PublicWorkflow;
-  align: 'left' | 'right';
   isHighlighted: boolean;
-  onFocus: () => void;
-  onBlur: () => void;
+  align?: 'left' | 'center';
 }) {
-  const alignCls = align === 'right' ? 'md:text-right' : 'text-left';
-
   return (
-    <SpotlightCard
-      as="article"
-      onMouseEnter={onFocus}
-      onMouseLeave={onBlur}
-      className={`w-full max-w-md rounded-[var(--radius-md)] border px-3 py-1.5 sm:px-3.5 sm:py-2 transition-[border-color,background-color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
-        isHighlighted
-          ? 'border-accent/55 bg-surface/75'
-          : 'border-transparent hover:border-border-strong/70 hover:bg-surface/45'
-      } ${align === 'right' ? 'md:hover:-translate-x-1' : 'hover:translate-x-1'} ${alignCls}`}
-    >
-      <div className="relative z-10 space-y-0.5">
-        <p className="text-[11px] font-medium tracking-wide text-accent-ink tabular-nums">
-          Tahap {String(step.step_number).padStart(2, '0')}
+    <div className={align === 'center' ? 'text-center' : 'text-left'}>
+      <h3
+        className={`font-serif text-base font-normal tracking-tight transition-colors duration-200 sm:text-lg ${
+          isHighlighted ? 'text-primary-ink' : 'text-ink'
+        }`}
+      >
+        {step.title}
+      </h3>
+      {step.description ? (
+        <p className="mt-1 line-clamp-3 whitespace-pre-line text-xs leading-snug text-ink-muted">
+          {step.description}
         </p>
-        <h3 className="font-serif text-base font-normal tracking-tight text-ink sm:text-lg">
-          {step.title}
-        </h3>
-        {step.description ? (
-          <p className="whitespace-pre-line text-xs leading-snug text-ink-muted">
-            {step.description}
-          </p>
-        ) : null}
-      </div>
-    </SpotlightCard>
+      ) : null}
+    </div>
   );
 }
 
@@ -86,14 +70,14 @@ export function WorkflowsSection({
             <SectionErrorNotice message={errorMessage} onRetry={onRetry} />
           </div>
         ) : (
-          <div className="w-full space-y-4 sm:space-y-5">
+          <div className="w-full space-y-6 sm:space-y-8">
             <div className="grid grid-cols-1 items-end gap-4 lg:grid-cols-12 lg:gap-8">
               <div className="space-y-1.5 lg:col-span-7">
-                <h2 className="font-serif text-[clamp(1.85rem,3.4vw,3rem)] leading-[1.0] font-normal tracking-[-0.025em] text-ink book-title-reveal">
+                <h2 className="font-serif text-[clamp(2rem,3.6vw,3.15rem)] leading-[0.98] font-normal tracking-[-0.025em] text-ink book-title-reveal">
                   Alur Kerja{' '}
                   <span className="italic text-primary-ink">Terstruktur</span>
                 </h2>
-                <p className="max-w-[52ch] text-xs leading-relaxed text-ink-muted sm:text-[13px] book-reveal book-reveal-delay-1">
+                <p className="max-w-[52ch] text-xs leading-relaxed text-ink-muted sm:text-sm book-reveal book-reveal-delay-1">
                   Rangkaian tahapan dari konsultasi konsep hingga kurasi galeri
                   akhir agar setiap proyek berjalan tenang dan tepat waktu.
                 </p>
@@ -102,7 +86,7 @@ export function WorkflowsSection({
               <div className="lg:col-span-5 book-reveal-scale book-reveal-delay-1">
                 <TiltMediaFrame
                   showCorners
-                  className="relative aspect-[24/7] w-full overflow-hidden rounded-[var(--radius-sm)] bg-surface-subtle sm:aspect-[21/7]"
+                  className="relative aspect-[24/7] w-full overflow-hidden rounded-[2px] bg-surface-subtle sm:aspect-[21/7]"
                 >
                   <SkeletonImage
                     src="/images/workflow-editorial.webp"
@@ -119,29 +103,137 @@ export function WorkflowsSection({
               <SectionEmptyState message="Tahapan alur kerja studio belum tersedia saat ini." />
             ) : (
               <div className="w-full book-reveal book-reveal-delay-2">
-                <div className="flex flex-col items-start md:items-center">
-                  <span className="font-serif text-xs italic text-ink-muted">
-                    Konsultasi Awal
-                  </span>
-                  <div
-                    className="ml-3.5 mt-1.5 h-3 w-px bg-border-strong md:ml-0 md:h-3"
-                    aria-hidden="true"
-                  />
+                {/* Desktop: horizontal alternating architectural blueprint tree */}
+                <div className="hidden lg:block">
+                  <div className="mb-2 flex items-center justify-between text-xs font-serif italic text-ink-muted">
+                    <span>Konsultasi Awal</span>
+                    <span className="text-primary-ink">
+                      Galeri Siap Diserahkan
+                    </span>
+                  </div>
+
+                  <ol
+                    aria-label="Tahapan alur kerja fotografi"
+                    className="flex w-full items-stretch"
+                  >
+                    {workflows.map((step, idx) => {
+                      const isFirst = idx === 0;
+                      const isLast = idx === workflows.length - 1;
+                      const isTopBranch = idx % 2 === 0;
+                      const isHighlighted = hoveredStepId === step.id;
+                      const formattedNumber = String(step.step_number).padStart(
+                        2,
+                        '0',
+                      );
+
+                      return (
+                        <li
+                          key={step.id}
+                          onMouseEnter={() => setHoveredStepId(step.id)}
+                          onMouseLeave={() => setHoveredStepId(null)}
+                          className="grid min-w-0 flex-1 grid-rows-[1fr_auto_1fr] px-1.5"
+                        >
+                          <div className="flex flex-col items-center justify-end">
+                            {isTopBranch ? (
+                              <>
+                                <div className="pb-2">
+                                  <StepAnnotation
+                                    step={step}
+                                    isHighlighted={isHighlighted}
+                                    align="center"
+                                  />
+                                </div>
+                                <span
+                                  aria-hidden="true"
+                                  className={`h-5 w-px transition-colors duration-200 ${
+                                    isHighlighted
+                                      ? 'bg-accent'
+                                      : 'bg-border-strong'
+                                  }`}
+                                />
+                              </>
+                            ) : null}
+                          </div>
+
+                          <div className="flex items-center">
+                            <span
+                              aria-hidden="true"
+                              className={`h-px flex-1 ${
+                                isFirst ? 'bg-border/45' : 'bg-border-strong'
+                              }`}
+                            />
+                            <span
+                              className={`relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border font-serif text-xs italic tabular-nums transition-[border-color,background-color,color,transform] duration-200 ${
+                                isHighlighted
+                                  ? 'scale-110 border-accent bg-accent-soft text-accent-ink'
+                                  : 'border-ink/35 bg-canvas text-ink'
+                              }`}
+                            >
+                              {formattedNumber}
+                            </span>
+                            <span
+                              aria-hidden="true"
+                              className={`h-px flex-1 ${
+                                isLast ? 'bg-border/45' : 'bg-border-strong'
+                              }`}
+                            />
+                          </div>
+
+                          <div className="flex flex-col items-center justify-start">
+                            {!isTopBranch ? (
+                              <>
+                                <span
+                                  aria-hidden="true"
+                                  className={`h-5 w-px transition-colors duration-200 ${
+                                    isHighlighted
+                                      ? 'bg-accent'
+                                      : 'bg-border-strong'
+                                  }`}
+                                />
+                                <div className="pt-2">
+                                  <StepAnnotation
+                                    step={step}
+                                    isHighlighted={isHighlighted}
+                                    align="center"
+                                  />
+                                </div>
+                              </>
+                            ) : null}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ol>
                 </div>
 
-                <ol aria-label="Tahapan alur kerja fotografi" className="w-full">
-                  {workflows.map((step, idx) => {
-                    const isLast = idx === workflows.length - 1;
-                    const isLeftBranch = idx % 2 === 0;
-                    const isHighlighted = hoveredStepId === step.id;
-                    const formattedNumber = String(step.step_number).padStart(
-                      2,
-                      '0',
-                    );
+                {/* Mobile & Tablet: clean unboxed vertical spine */}
+                <div className="lg:hidden">
+                  <div className="flex flex-col items-start">
+                    <span className="font-serif text-xs italic text-ink-muted">
+                      Konsultasi Awal
+                    </span>
+                    <div
+                      className="ml-3.5 mt-1.5 h-3 w-px bg-border-strong"
+                      aria-hidden="true"
+                    />
+                  </div>
 
-                    return (
-                      <li key={step.id}>
-                        <div className="flex items-stretch md:hidden">
+                  <ol aria-label="Tahapan alur kerja fotografi" className="w-full">
+                    {workflows.map((step, idx) => {
+                      const isLast = idx === workflows.length - 1;
+                      const isHighlighted = hoveredStepId === step.id;
+                      const formattedNumber = String(step.step_number).padStart(
+                        2,
+                        '0',
+                      );
+
+                      return (
+                        <li
+                          key={step.id}
+                          onMouseEnter={() => setHoveredStepId(step.id)}
+                          onMouseLeave={() => setHoveredStepId(null)}
+                          className="flex items-stretch"
+                        >
                           <div className="flex w-7 shrink-0 flex-col items-center">
                             <span
                               className="h-2 w-px bg-border-strong"
@@ -164,97 +256,26 @@ export function WorkflowsSection({
                             />
                           </div>
 
-                          <div className="flex min-w-0 flex-1 items-start pt-1 pb-3 pl-2.5">
-                            <BlueprintStep
+                          <div className="min-w-0 flex-1 pt-1 pb-4 pl-3.5">
+                            <StepAnnotation
                               step={step}
-                              align="left"
                               isHighlighted={isHighlighted}
-                              onFocus={() => setHoveredStepId(step.id)}
-                              onBlur={() => setHoveredStepId(null)}
                             />
                           </div>
-                        </div>
+                        </li>
+                      );
+                    })}
+                  </ol>
 
-                        <div className="hidden md:grid md:grid-cols-[1fr_auto_1fr] md:items-stretch">
-                          <div className="flex items-center justify-end py-1">
-                            {isLeftBranch ? (
-                              <div className="flex w-full items-center justify-end gap-4">
-                                <BlueprintStep
-                                  step={step}
-                                  align="right"
-                                  isHighlighted={isHighlighted}
-                                  onFocus={() => setHoveredStepId(step.id)}
-                                  onBlur={() => setHoveredStepId(null)}
-                                />
-                                <span
-                                  aria-hidden="true"
-                                  className={`h-px shrink-0 transition-[width,background-color] duration-200 ${
-                                    isHighlighted
-                                      ? 'w-11 bg-accent'
-                                      : 'w-8 bg-border-strong'
-                                  }`}
-                                />
-                              </div>
-                            ) : null}
-                          </div>
-
-                          <div className="flex flex-col items-center">
-                            <span
-                              aria-hidden="true"
-                              className="w-px flex-1 bg-border-strong"
-                            />
-                            <span
-                              className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border font-serif text-xs italic tabular-nums transition-[border-color,background-color,color,transform] duration-200 ${
-                                isHighlighted
-                                  ? 'scale-110 border-accent bg-accent-soft text-accent-ink'
-                                  : 'border-ink/35 bg-canvas text-ink'
-                              }`}
-                            >
-                              {formattedNumber}
-                            </span>
-                            <span
-                              aria-hidden="true"
-                              className={`w-px flex-1 ${
-                                isLast ? 'bg-border' : 'bg-border-strong'
-                              }`}
-                            />
-                          </div>
-
-                          <div className="flex items-center justify-start py-1">
-                            {!isLeftBranch ? (
-                              <div className="flex w-full items-center justify-start gap-4">
-                                <span
-                                  aria-hidden="true"
-                                  className={`h-px shrink-0 transition-[width,background-color] duration-200 ${
-                                    isHighlighted
-                                      ? 'w-11 bg-accent'
-                                      : 'w-8 bg-border-strong'
-                                  }`}
-                                />
-                                <BlueprintStep
-                                  step={step}
-                                  align="left"
-                                  isHighlighted={isHighlighted}
-                                  onFocus={() => setHoveredStepId(step.id)}
-                                  onBlur={() => setHoveredStepId(null)}
-                                />
-                              </div>
-                            ) : null}
-                          </div>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ol>
-
-                <div className="flex flex-col items-start md:items-center">
-                  <div
-                    className="ml-3.5 mb-1.5 h-3 w-px bg-border md:ml-0"
-                    aria-hidden="true"
-                  />
-                  <span className="font-serif text-xs italic text-primary-ink">
-                    Galeri Siap Diserahkan
-                  </span>
+                  <div className="flex flex-col items-start">
+                    <div
+                      className="ml-3.5 mb-1.5 h-3 w-px bg-border"
+                      aria-hidden="true"
+                    />
+                    <span className="font-serif text-xs italic text-primary-ink">
+                      Galeri Siap Diserahkan
+                    </span>
+                  </div>
                 </div>
               </div>
             )}
