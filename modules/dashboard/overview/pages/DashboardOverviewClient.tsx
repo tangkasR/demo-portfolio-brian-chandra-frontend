@@ -43,7 +43,7 @@ const QUICK_ROUTES = [
   {
     href: '/dashboard/gears',
     title: 'Peralatan',
-    description: 'Kelola daftar kamera, lensa, dan unggah foto perangkat.',
+    description: 'Kelola kategori peralatan, daftar unit kamera/lensa, dan foto perangkat.',
     icon: Camera,
     status: 'Aktif',
   },
@@ -96,7 +96,7 @@ export function DashboardOverviewClient() {
     {
       label: 'Peralatan',
       value: data ? String(data.gearsTotal) : '—',
-      note: 'Perangkat produksi',
+      note: 'Kategori perangkat produksi',
       href: '/dashboard/gears',
     },
     {

@@ -65,7 +65,13 @@ export async function fetchPublicGears(
     signal,
     schema: publicGearsEnvelopeSchema,
   });
-  return sortByOrder(res.data.filter((item) => item.is_active !== false));
+
+  return sortByOrder(res.data.filter((gear) => gear.is_active !== false)).map(
+    (gear) => ({
+      ...gear,
+      items: sortByOrder(gear.items.filter((item) => item.is_active !== false)),
+    }),
+  );
 }
 
 export async function fetchPublicWorkflows(

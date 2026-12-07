@@ -65,7 +65,7 @@ export const serviceFormSchema = z.object({
     .string()
     .trim()
     .min(1, 'Deskripsi layanan wajib diisi.')
-    .max(2000, 'Deskripsi layanan maksimal 2000 karakter.'),
+    .max(4000, 'Deskripsi layanan maksimal 4000 karakter.'),
   sort_order: z.coerce
     .number({ message: 'Urutan harus berupa angka.' })
     .int('Urutan harus berupa bilangan bulat.')

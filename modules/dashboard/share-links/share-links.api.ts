@@ -18,15 +18,33 @@ function buildCreateShareLinkPayload(values: ShareLinkFormValues) {
   };
 }
 
-function buildUpdateShareLinkPayload(values: ShareLinkFormValues) {
-  return {
+function buildUpdateShareLinkPayload(
+  values: ShareLinkFormValues,
+  previousExpiresAt?: string | null,
+) {
+  const nextExpiresIso = datetimeLocalInputToIso(values.expires_at);
+  const prevMs = previousExpiresAt ? Date.parse(previousExpiresAt) : NaN;
+  const nextMs = nextExpiresIso ? Date.parse(nextExpiresIso) : NaN;
+  const isUnchangedPastExpiry =
+    previousExpiresAt &&
+    !Number.isNaN(prevMs) &&
+    !Number.isNaN(nextMs) &&
+    Math.abs(prevMs - nextMs) < 60_000 &&
+    nextMs <= Date.now();
+
+  const payload: Record<string, unknown> = {
     client_name: values.client_name.trim(),
     notes: values.notes.trim() || null,
-    expires_at: datetimeLocalInputToIso(values.expires_at),
     is_active: values.is_active,
     ip_policy: values.ip_policy,
     allowed_project_ids: values.allowed_project_ids,
   };
+
+  if (nextExpiresIso && !isUnchangedPastExpiry) {
+    payload.expires_at = nextExpiresIso;
+  }
+
+  return payload;
 }
 
 export async function fetchAdminShareLinks(
@@ -68,11 +86,12 @@ export async function createAdminShareLink(
 export async function updateAdminShareLink(input: {
   id: string;
   values: ShareLinkFormValues;
+  previousExpiresAt?: string | null;
 }): Promise<AdminShareLink> {
   const path = `/api/admin/share-links/${encodeURIComponent(input.id)}`;
   return apiRequest(path, {
     method: 'PATCH',
-    body: buildUpdateShareLinkPayload(input.values),
+    body: buildUpdateShareLinkPayload(input.values, input.previousExpiresAt),
     auth: true,
     schema: adminSingleShareLinkEnvelopeSchema,
   });

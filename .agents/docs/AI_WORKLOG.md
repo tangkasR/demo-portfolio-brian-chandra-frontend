@@ -647,3 +647,29 @@ Format tiap entri baru:
   - Pemeriksaan statis: `STYLE_HITS=0`, 9 file aset di `public/images/` utuh.
   - `npm run lint` dan `npx tsc --noEmit` lulus (exit code 0, tanpa warning/error).
   - `npm run build` dijalankan setelah pembersihan `.next` untuk memastikan seluruh 15 rute terkompilasi penuh.
+
+
+## [API Contract Execution — Commit 82fe598] - Refaktor Gears 1-to-Many & Penyelarasan Penuh Kontrak Backend (48 Route)
+- **Tanggal & Waktu:** 2026-12-07 21:36 WIB
+- **Ringkasan Perubahan:** Menjalankan seluruh perintah dari `API_CONTRACT.md` terbaru (commit backend `82fe598`, 48 route): menyetel `.env.example` ke URL backend produksi, menambahkan pembersihan cookie sesi + redirect otomatis ke `/pbc-login` saat respons `401 Unauthorized` di rute admin browser, menambahkan dukungan `purpose: "gear_item"` dan `gear_id` pada presigned upload, merefaktor penuh modul `Gears` (publik dan CMS) dari struktur datar menjadi hierarki 1-to-many kategori (`gears`) + child items (`gear_items`), serta menyelaraskan batas karakter ketat JSON (`bio` 5000, `brand_name` default, `services`/`workflows` 4000, edit tautan klien kedaluwarsa).
+- **File Dibuat / Diubah:**
+  - `.env.example` (diperbarui ke `https://demo-portfolio-brian-chandra-backen.vercel.app`)
+  - `lib/api-client.ts` (penanganan `401` hapus cookie `pbc_admin_token` & redirect ke `/pbc-login`)
+  - `utils/media-processor.ts` (penambahan `purpose: 'gear_item'` dan `gear_id` di `PresignUploadRequest`)
+  - `modules/public/home/{home.schema.ts,home.api.ts,components/GearsSection.tsx}` (refaktor ke `PublicGear` berisi `items: PublicGearItem[]`; foto/detail tampil dinamis saat hover/tap pada kategori atau tombol unit item dan kembali ke `/images/camera.jpg` saat keluar)
+  - `modules/dashboard/gears/{gears.schema.ts,gears.api.ts,gears.hooks.ts,components/GearFormModal.tsx,components/GearItemFormModal.tsx,pages/GearsPage.tsx}` (refaktor kategori murni JSON `POST/PUT/DELETE /api/admin/gears` dan CRUD child item `POST/PUT/DELETE /api/admin/gears/{id}/items*` via `purpose: 'gear_item'`)
+  - `modules/dashboard/overview/pages/DashboardOverviewClient.tsx`, `modules/dashboard/profile/{profile.schema.ts,profile.api.ts}`, `modules/dashboard/services/services.schema.ts`, `modules/dashboard/workflows/workflows.schema.ts`, `modules/dashboard/share-links/{share-links.api.ts,pages/ShareLinksPage.tsx}`
+  - `.agents/docs/ARCHITECTURE.md`, `.agents/docs/AI_WORKLOG.md`
+- **Verifikasi:**
+  - Audit statis: `STYLE_HITS=0`, nol URL backend lama (hanya `https://demo-portfolio-brian-chandra-backen.vercel.app`), 9 file `public/images/` lengkap.
+  - `npm run lint` dan `npx tsc --noEmit` lulus (exit code 0).
+  - `npm run build` lulus (exit code 0, seluruh 15 rute terkompilasi bersih).
+
+
+## [Gears Active Item Image Polish] - Pratinjau Foto dari `gear_items` Aktif di `/` & `/portfolio/[token]`
+- **Tanggal & Waktu:** 2026-12-07 21:41 WIB
+- **Ringkasan Perubahan:** Menyempurnakan tampilan gambar perangkat pada section `GearsSection` (yang dipakai oleh `/` dan `/portfolio/[token]`) agar selalu memprioritaskan gambar dari `gear_items` berstatus aktif tanpa *flicker* saat berpindah antar pill item maupun saat mengarahkan kursor pada kartu kategori.
+- **File Diubah:**
+  - `modules/public/share/share.schema.ts` (memfilter item perangkat aktif dan mengurutkan berdasarkan `sort_order ASC` saat payload `share` menyertakan `gears`)
+  - `modules/public/home/components/GearsSection.tsx` (normalisasi kategori/item aktif, `getDefaultActiveItem()` memilih item aktif pertama yang memiliki `image_url`, pemindahan `onMouseEnter`/`onMouseLeave` ke level kartu kategori agar bebas kedipan di celah antar tombol item, indikator urutan item aktif, serta klik luar kartu kembali ke `/images/camera.jpg`)
+- **Verifikasi:** `STYLE_HITS=0`, `npm run lint`, `npx tsc --noEmit`, dan `npm run build` lulus (exit code 0, seluruh 15 rute terkompilasi).

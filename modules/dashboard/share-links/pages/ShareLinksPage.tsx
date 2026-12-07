@@ -91,7 +91,11 @@ export function ShareLinksPage() {
 
     if (editingItem) {
       updateMutation.mutate(
-        { id: editingItem.id, values },
+        {
+          id: editingItem.id,
+          values,
+          previousExpiresAt: editingItem.expires_at,
+        },
         {
           onSuccess: () => {
             setFormModalOpen(false);

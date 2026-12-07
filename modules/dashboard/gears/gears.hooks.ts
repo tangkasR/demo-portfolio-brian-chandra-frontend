@@ -3,14 +3,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { QUERY_GC_TIME, QUERY_STALE_TIME } from '@/lib/query-provider';
 import {
-  createAdminGear,
-  deleteAdminGear,
+  createAdminGearCategory,
+  createAdminGearItem,
+  deleteAdminGearCategory,
+  deleteAdminGearItem,
   fetchAdminGears,
-  updateAdminGear,
-  type CreateGearInput,
-  type UpdateGearInput,
+  updateAdminGearCategory,
+  updateAdminGearItem,
+  type CreateGearItemInput,
+  type UpdateGearItemInput,
 } from '@/modules/dashboard/gears/gears.api';
-import type { AdminGear } from '@/modules/dashboard/gears/gears.schema';
+import type {
+  AdminGear,
+  AdminGearItem,
+  GearCategoryFormValues,
+} from '@/modules/dashboard/gears/gears.schema';
 
 export const gearsKeys = {
   all: ['admin', 'gears'] as const,
@@ -33,26 +40,54 @@ export function useAdminGearsQuery() {
   });
 }
 
-export function useCreateGearMutation() {
+export function useCreateGearCategoryMutation() {
   const queryClient = useQueryClient();
-  return useMutation<AdminGear, Error, CreateGearInput>({
-    mutationFn: createAdminGear,
+  return useMutation<AdminGear, Error, GearCategoryFormValues>({
+    mutationFn: createAdminGearCategory,
     onSuccess: () => invalidateGearRelatedQueries(queryClient),
   });
 }
 
-export function useUpdateGearMutation() {
+export function useUpdateGearCategoryMutation() {
   const queryClient = useQueryClient();
-  return useMutation<AdminGear, Error, UpdateGearInput>({
-    mutationFn: updateAdminGear,
+  return useMutation<
+    AdminGear,
+    Error,
+    { id: string; values: GearCategoryFormValues }
+  >({
+    mutationFn: updateAdminGearCategory,
     onSuccess: () => invalidateGearRelatedQueries(queryClient),
   });
 }
 
-export function useDeleteGearMutation() {
+export function useDeleteGearCategoryMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: deleteAdminGear,
+    mutationFn: deleteAdminGearCategory,
+    onSuccess: () => invalidateGearRelatedQueries(queryClient),
+  });
+}
+
+export function useCreateGearItemMutation() {
+  const queryClient = useQueryClient();
+  return useMutation<AdminGearItem, Error, CreateGearItemInput>({
+    mutationFn: createAdminGearItem,
+    onSuccess: () => invalidateGearRelatedQueries(queryClient),
+  });
+}
+
+export function useUpdateGearItemMutation() {
+  const queryClient = useQueryClient();
+  return useMutation<AdminGearItem, Error, UpdateGearItemInput>({
+    mutationFn: updateAdminGearItem,
+    onSuccess: () => invalidateGearRelatedQueries(queryClient),
+  });
+}
+
+export function useDeleteGearItemMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deleteAdminGearItem,
     onSuccess: () => invalidateGearRelatedQueries(queryClient),
   });
 }

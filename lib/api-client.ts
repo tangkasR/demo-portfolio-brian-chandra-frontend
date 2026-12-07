@@ -217,6 +217,25 @@ export function readAdminTokenFromCookie(): string | null {
   return null;
 }
 
+function clearAdminTokenCookieAndRedirect(): void {
+  if (typeof document === 'undefined') {
+    return;
+  }
+
+  const secureFlag =
+    typeof window !== 'undefined' && window.location.protocol === 'https:'
+      ? '; Secure'
+      : '';
+  document.cookie = `${ADMIN_TOKEN_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secureFlag}`;
+
+  if (
+    typeof window !== 'undefined' &&
+    window.location.pathname.startsWith('/dashboard')
+  ) {
+    window.location.replace('/pbc-login');
+  }
+}
+
 export interface ApiRequestOptions<T = unknown> {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
@@ -278,9 +297,13 @@ export async function apiRequest<T = unknown>(
   if (auth) {
     const resolvedToken = token !== undefined ? token : readAdminTokenFromCookie();
     if (!resolvedToken) {
+      if (token === undefined) {
+        clearAdminTokenCookieAndRedirect();
+      }
       throw new ApiError({
         status: 401,
         code: 'MISSING_TOKEN',
+        reason: 'unauthorized',
         message: mapApiErrorMessage(401, 'unauthorized'),
       });
     }
@@ -336,6 +359,10 @@ export async function apiRequest<T = unknown>(
       }
     } else if (typeof parsedPayload === 'string') {
       rawError = parsedPayload;
+    }
+
+    if (auth && token === undefined && response.status === 401) {
+      clearAdminTokenCookieAndRedirect();
     }
 
     throw new ApiError({

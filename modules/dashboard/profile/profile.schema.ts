@@ -72,7 +72,7 @@ export const profileFormSchema = z.object({
     .string()
     .trim()
     .min(1, 'Biografi singkat wajib diisi.')
-    .max(10000, 'Biografi maksimal 10000 karakter.'),
+    .max(5000, 'Biografi maksimal 5000 karakter.'),
   email: z
     .string()
     .trim()

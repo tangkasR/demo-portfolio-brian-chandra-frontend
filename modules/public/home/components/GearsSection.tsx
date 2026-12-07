@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { SpotlightCard, TiltMediaFrame } from '@/components/InteractiveSurface';
 import { SkeletonImage } from '@/components/SkeletonImage';
 import { EditorialCameraCanvas } from '@/modules/public/home/components/EditorialCameraCanvas';
@@ -10,7 +10,10 @@ import {
   SectionErrorNotice,
   SectionLoadingSkeleton,
 } from '@/modules/public/home/components/SectionState';
-import type { PublicGear } from '@/modules/public/home/home.schema';
+import type {
+  PublicGear,
+  PublicGearItem,
+} from '@/modules/public/home/home.schema';
 
 interface GearsSectionProps {
   brandName: string;
@@ -20,6 +23,43 @@ interface GearsSectionProps {
   onRetry?: () => void;
 }
 
+interface ActiveGearTarget {
+  categoryId: string;
+  itemId: string | null;
+}
+
+function getDefaultActiveItem(category: PublicGear): PublicGearItem | null {
+  if (category.items.length === 0) {
+    return null;
+  }
+  return (
+    category.items.find((entry) => Boolean(entry.image_url?.trim())) ??
+    category.items[0] ??
+    null
+  );
+}
+
+function resolveSelection(
+  gears: PublicGear[],
+  target: ActiveGearTarget | null,
+): { category: PublicGear; item: PublicGearItem | null } | null {
+  if (!target) {
+    return null;
+  }
+
+  const category = gears.find((g) => g.id === target.categoryId) ?? null;
+  if (!category) {
+    return null;
+  }
+
+  const item = target.itemId
+    ? category.items.find((entry) => entry.id === target.itemId) ??
+      getDefaultActiveItem(category)
+    : getDefaultActiveItem(category);
+
+  return { category, item };
+}
+
 export function GearsSection({
   brandName,
   gears,
@@ -27,20 +67,38 @@ export function GearsSection({
   errorMessage,
   onRetry,
 }: GearsSectionProps) {
-  const [hoveredGearId, setHoveredGearId] = useState<string | null>(null);
-  const [selectedGearId, setSelectedGearId] = useState<string | null>(null);
+  const [hoveredTarget, setHoveredTarget] = useState<ActiveGearTarget | null>(
+    null,
+  );
+  const [selectedTarget, setSelectedTarget] = useState<ActiveGearTarget | null>(
+    null,
+  );
   const listRef = useRef<HTMLUListElement | null>(null);
 
+  const normalizedGears = useMemo(
+    () =>
+      [...gears]
+        .filter((category) => category.is_active !== false)
+        .sort((a, b) => a.sort_order - b.sort_order)
+        .map((category) => ({
+          ...category,
+          items: [...category.items]
+            .filter((item) => item.is_active !== false)
+            .sort((a, b) => a.sort_order - b.sort_order),
+        })),
+    [gears],
+  );
+
   useEffect(() => {
-    if (!selectedGearId) {
+    if (!selectedTarget) {
       return;
     }
 
     const handleOutsidePointerDown = (event: PointerEvent) => {
       const target = event.target as Node | null;
       if (listRef.current && target && !listRef.current.contains(target)) {
-        setSelectedGearId(null);
-        setHoveredGearId(null);
+        setSelectedTarget(null);
+        setHoveredTarget(null);
       }
     };
 
@@ -50,17 +108,28 @@ export function GearsSection({
     return () => {
       document.removeEventListener('pointerdown', handleOutsidePointerDown);
     };
-  }, [selectedGearId]);
+  }, [selectedTarget]);
 
-  const activeGearId = hoveredGearId ?? selectedGearId;
-  const activeGear = activeGearId
-    ? gears.find((item) => item.id === activeGearId) ?? null
-    : null;
+  const activeSelection = useMemo(
+    () =>
+      resolveSelection(normalizedGears, hoveredTarget ?? selectedTarget),
+    [normalizedGears, hoveredTarget, selectedTarget],
+  );
 
-  const previewSrc = activeGear?.image_url || '/images/camera.jpg';
+  const activeCategory = activeSelection?.category ?? null;
+  const activeItem = activeSelection?.item ?? null;
+  const activeItemIndex =
+    activeCategory && activeItem
+      ? activeCategory.items.findIndex((entry) => entry.id === activeItem.id)
+      : -1;
+
+  const activeImageUrl = activeItem?.image_url?.trim() || null;
+  const previewSrc = activeImageUrl || '/images/camera.jpg';
   const previewAlt =
-    activeGear?.title || 'Kamera mirrorless dan lensa produksi studio';
-  const isCustomGearPhoto = Boolean(activeGear?.image_url);
+    activeItem?.name ||
+    activeCategory?.title ||
+    'Kamera mirrorless dan lensa produksi studio';
+  const isCustomGearPhoto = Boolean(activeImageUrl);
 
   return (
     <div className="relative flex min-h-dvh w-full flex-col overflow-hidden bg-surface-subtle text-ink">
@@ -131,16 +200,28 @@ export function GearsSection({
                 </div>
               </TiltMediaFrame>
 
-              {activeGear ? (
+              {activeCategory ? (
                 <div
-                  key={activeGear.id}
+                  key={`${activeCategory.id}-${activeItem?.id ?? 'cat'}`}
                   className="mx-auto max-w-sm space-y-1.5 text-center lg:mx-0 lg:text-left animate-fade-in"
                 >
+                  <div className="flex items-center justify-center gap-2 lg:justify-start">
+                    <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-accent-ink">
+                      {activeCategory.title}
+                    </p>
+                    {activeCategory.items.length > 1 && activeItemIndex >= 0 ? (
+                      <span className="text-[11px] font-medium tabular-nums text-ink-muted">
+                        &bull; {String(activeItemIndex + 1).padStart(2, '0')} /{' '}
+                        {String(activeCategory.items.length).padStart(2, '0')}
+                      </span>
+                    ) : null}
+                  </div>
                   <h3 className="font-serif text-xl font-normal text-ink sm:text-2xl">
-                    {activeGear.title}
+                    {activeItem ? activeItem.name : activeCategory.title}
                   </h3>
                   <p className="text-xs leading-relaxed text-ink-muted sm:text-sm">
-                    {activeGear.description ||
+                    {activeItem?.description ||
+                      activeCategory.description ||
                       'Perangkat produksi andalan untuk menjaga ketajaman dan kualitas visual di setiap liputan.'}
                   </p>
                 </div>
@@ -151,10 +232,10 @@ export function GearsSection({
                     menjaga ketajaman serta rentang dinamis di segala kondisi
                     pencahayaan.
                   </p>
-                  {gears.length > 0 ? (
+                  {normalizedGears.length > 0 ? (
                     <p className="font-serif text-xs italic text-accent-ink">
-                      Arahkan kursor atau ketuk perangkat untuk melihat foto
-                      &amp; detail.
+                      Arahkan kursor atau ketuk item perangkat untuk melihat
+                      foto &amp; detail.
                     </p>
                   ) : null}
                 </div>
@@ -173,57 +254,115 @@ export function GearsSection({
                 </p>
               </div>
 
-              {gears.length === 0 ? (
+              {normalizedGears.length === 0 ? (
                 <SectionEmptyState message="Daftar perangkat belum tersedia saat ini." />
               ) : (
                 <ul
                   ref={listRef}
-                  onMouseLeave={() => setHoveredGearId(null)}
-                  className="space-y-2 border-t border-b border-border py-2 book-reveal book-reveal-delay-1"
+                  onMouseLeave={() => setHoveredTarget(null)}
+                  className="max-h-[46dvh] space-y-2.5 overflow-y-auto border-t border-b border-border py-2.5 pr-1 book-reveal book-reveal-delay-1 sm:max-h-[52dvh]"
                 >
-                  {gears.map((gear, idx) => {
-                    const isActive = activeGear?.id === gear.id;
+                  {normalizedGears.map((gear, idx) => {
+                    const isCategoryActive = activeCategory?.id === gear.id;
+                    const defaultItem = getDefaultActiveItem(gear);
 
                     return (
                       <SpotlightCard
                         as="li"
                         key={gear.id}
-                        onMouseEnter={() => setHoveredGearId(gear.id)}
-                        onMouseLeave={() => setHoveredGearId(null)}
-                        className={`group rounded-[var(--radius-md)] border transition-colors duration-200 ${
-                          isActive
+                        onMouseEnter={() => {
+                          setHoveredTarget((prev) => {
+                            if (prev?.categoryId === gear.id) {
+                              return prev;
+                            }
+                            return {
+                              categoryId: gear.id,
+                              itemId: defaultItem?.id ?? null,
+                            };
+                          });
+                        }}
+                        onMouseLeave={() => setHoveredTarget(null)}
+                        className={`rounded-[var(--radius-md)] border px-3.5 py-3 transition-colors duration-200 sm:px-4 sm:py-3.5 ${
+                          isCategoryActive
                             ? 'border-border-strong/85 bg-surface/70'
                             : 'border-transparent hover:border-border-strong/80 hover:bg-surface/65'
                         }`}
                       >
-                        <button
-                          type="button"
-                          onClick={() => setSelectedGearId(gear.id)}
-                          aria-pressed={isActive}
-                          className="relative z-10 flex w-full items-center gap-4 px-3.5 py-3.5 text-left sm:gap-6 sm:px-4 sm:py-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                        >
-                          <span
-                            className={`shrink-0 font-serif text-base italic tabular-nums transition-colors duration-200 ${
-                              isActive
-                                ? 'text-accent'
-                                : 'text-accent-ink group-hover:text-accent'
-                            }`}
+                        <div className="relative z-10 space-y-2.5">
+                          <button
+                            type="button"
+                            onMouseEnter={() =>
+                              setHoveredTarget({
+                                categoryId: gear.id,
+                                itemId: defaultItem?.id ?? null,
+                              })
+                            }
+                            onClick={() =>
+                              setSelectedTarget({
+                                categoryId: gear.id,
+                                itemId: defaultItem?.id ?? null,
+                              })
+                            }
+                            aria-pressed={isCategoryActive}
+                            className="group flex w-full items-center gap-4 text-left sm:gap-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                           >
-                            {String(idx + 1).padStart(2, '0')}
-                          </span>
+                            <span
+                              className={`shrink-0 font-serif text-base italic tabular-nums transition-colors duration-200 ${
+                                isCategoryActive
+                                  ? 'text-accent'
+                                  : 'text-accent-ink group-hover:text-accent'
+                              }`}
+                            >
+                              {String(idx + 1).padStart(2, '0')}
+                            </span>
 
-                          <div
-                            className={`min-w-0 flex-1 transition-transform duration-200 ${
-                              isActive
-                                ? 'translate-x-1'
-                                : 'group-hover:translate-x-1'
-                            }`}
-                          >
-                            <h3 className="font-serif text-xl font-normal text-ink sm:text-2xl">
-                              {gear.title}
-                            </h3>
-                          </div>
-                        </button>
+                            <div className="min-w-0 flex-1">
+                              <h3 className="font-serif text-xl font-normal text-ink sm:text-2xl">
+                                {gear.title}
+                              </h3>
+                            </div>
+
+                            {gear.items.length > 0 ? (
+                              <span className="shrink-0 text-[11px] tabular-nums text-ink-muted">
+                                {gear.items.length} unit
+                              </span>
+                            ) : null}
+                          </button>
+
+                          {gear.items.length > 0 ? (
+                            <div className="flex flex-wrap gap-2 pl-8 sm:pl-10">
+                              {gear.items.map((item) => {
+                                const isItemActive = activeItem?.id === item.id;
+                                return (
+                                  <button
+                                    key={item.id}
+                                    type="button"
+                                    onMouseEnter={() =>
+                                      setHoveredTarget({
+                                        categoryId: gear.id,
+                                        itemId: item.id,
+                                      })
+                                    }
+                                    onClick={() =>
+                                      setSelectedTarget({
+                                        categoryId: gear.id,
+                                        itemId: item.id,
+                                      })
+                                    }
+                                    aria-pressed={isItemActive}
+                                    className={`inline-flex min-h-8 items-center rounded-full border px-3 py-1 text-xs font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                                      isItemActive
+                                        ? 'border-primary/60 bg-primary-soft text-primary-ink'
+                                        : 'border-border bg-canvas/55 text-ink-muted hover:border-border-strong hover:text-ink'
+                                    }`}
+                                  >
+                                    {item.name}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          ) : null}
+                        </div>
                       </SpotlightCard>
                     );
                   })}

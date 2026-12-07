@@ -43,8 +43,8 @@ export async function upsertAdminProfile(
 ): Promise<AdminProfile> {
   const { values, imageFile, removeProfileImage } = input;
 
+  const trimmedBrand = values.brand_name.trim();
   const payload: Record<string, unknown> = {
-    brand_name: nullableTrimmed(values.brand_name),
     full_name: values.full_name.trim(),
     tagline: nullableTrimmed(values.tagline),
     bio: values.bio.trim(),
@@ -55,6 +55,10 @@ export async function upsertAdminProfile(
     youtube_url: nullableTrimmed(values.youtube_url),
     tiktok_url: nullableTrimmed(values.tiktok_url),
   };
+
+  if (trimmedBrand.length > 0) {
+    payload.brand_name = trimmedBrand;
+  }
 
   if (imageFile) {
     const processed = await processImageForUpload(imageFile, {

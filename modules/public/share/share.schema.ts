@@ -252,8 +252,14 @@ export const sharePayloadSchema: z.ZodType<RawSharePayload> = z
         : null,
       gears: body.gears
         ? [...body.gears]
-            .filter((item) => item.is_active !== false)
+            .filter((category) => category.is_active !== false)
             .sort((a, b) => a.sort_order - b.sort_order)
+            .map((category) => ({
+              ...category,
+              items: [...category.items]
+                .filter((item) => item.is_active !== false)
+                .sort((a, b) => a.sort_order - b.sort_order),
+            }))
         : null,
       workflows: body.workflows
         ? [...body.workflows]

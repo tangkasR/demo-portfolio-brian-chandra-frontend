@@ -20,6 +20,7 @@ export type AllowedVideoMimeType = (typeof ALLOWED_VIDEO_MIME_TYPES)[number];
 export type PresignUploadPurpose =
   | 'profile'
   | 'gear'
+  | 'gear_item'
   | 'project_cover'
   | 'project_gallery'
   | 'project_video';
@@ -424,6 +425,7 @@ export interface UploadedMediaAsset {
 export async function requestPresignedUpload(input: {
   purpose: PresignUploadPurpose;
   projectId?: string | null;
+  gearId?: string | null;
   contentType: AllowedImageMimeType | AllowedVideoMimeType;
   sizeBytes: number;
   filename?: string | null;
@@ -436,6 +438,10 @@ export async function requestPresignedUpload(input: {
 
   if (input.projectId) {
     body.project_id = input.projectId;
+  }
+
+  if (input.gearId) {
+    body.gear_id = input.gearId;
   }
 
   if (input.filename) {
@@ -458,6 +464,7 @@ export async function uploadFileViaPresignedUrl(input: {
   file: File;
   purpose: PresignUploadPurpose;
   projectId?: string | null;
+  gearId?: string | null;
 }): Promise<UploadedMediaAsset> {
   const isVideo = input.purpose === 'project_video';
   const contentType = isVideo
@@ -489,6 +496,7 @@ export async function uploadFileViaPresignedUrl(input: {
   const presigned = await requestPresignedUpload({
     purpose: input.purpose,
     projectId: input.projectId,
+    gearId: input.gearId,
     contentType,
     sizeBytes: input.file.size,
     filename: safeFilename,

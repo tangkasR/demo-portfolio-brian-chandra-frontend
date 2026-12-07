@@ -39,9 +39,10 @@ export const publicAdvantageSchema = z.object({
   updated_at: z.string().optional(),
 });
 
-export const publicGearSchema = z.object({
+export const publicGearItemSchema = z.object({
   id: z.string(),
-  title: z.string().min(1, 'Nama perangkat tidak boleh kosong.'),
+  gear_id: z.string().optional(),
+  name: z.string().min(1, 'Nama item perangkat tidak boleh kosong.'),
   description: z.string().nullable().optional(),
   image_url: nullableUrlSchema,
   image_width: z.number().int().positive().nullable().optional(),
@@ -49,6 +50,17 @@ export const publicGearSchema = z.object({
   has_watermark: z.boolean().optional(),
   sort_order: z.number().int().default(0),
   is_active: z.boolean().default(true),
+  created_at: z.string().optional(),
+  updated_at: z.string().optional(),
+});
+
+export const publicGearSchema = z.object({
+  id: z.string(),
+  title: z.string().min(1, 'Nama kategori perangkat tidak boleh kosong.'),
+  description: z.string().nullable().optional(),
+  sort_order: z.number().int().default(0),
+  is_active: z.boolean().default(true),
+  items: z.array(publicGearItemSchema).default([]),
   created_at: z.string().optional(),
   updated_at: z.string().optional(),
 });
@@ -167,6 +179,7 @@ export const publicHomeDataSchema = z.object({
 export type PublicProfile = z.infer<typeof publicProfileSchema>;
 export type PublicService = z.infer<typeof publicServiceSchema>;
 export type PublicAdvantage = z.infer<typeof publicAdvantageSchema>;
+export type PublicGearItem = z.infer<typeof publicGearItemSchema>;
 export type PublicGear = z.infer<typeof publicGearSchema>;
 export type PublicProject = z.infer<typeof publicProjectSchema>;
 export type PublicHomeData = z.infer<typeof publicHomeDataSchema>;

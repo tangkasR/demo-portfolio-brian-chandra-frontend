@@ -68,7 +68,7 @@ export const workflowFormSchema = z.object({
     .string()
     .trim()
     .min(1, 'Deskripsi tahapan wajib diisi.')
-    .max(2000, 'Deskripsi langkah maksimal 2000 karakter.'),
+    .max(4000, 'Deskripsi langkah maksimal 4000 karakter.'),
 });
 
 export type AdminWorkflow = z.infer<typeof adminWorkflowSchema>;
