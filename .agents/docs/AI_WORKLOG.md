@@ -697,3 +697,22 @@ Format tiap entri baru:
   - `modules/dashboard/projects/components/ProjectFormModal.tsx` (memperbarui teks bantuan ke batas 500 MB)
   - `.agents/docs/ARCHITECTURE.md`, `.agents/docs/AI_WORKLOG.md` (diperbarui)
 - **Verifikasi:** `STYLE_HITS=0`, `npm run lint`, `npx tsc --noEmit`, dan `npm run build` lulus (exit code 0, seluruh 15 rute terkompilasi bersih).
+
+
+
+## [Responsive & Compact 100dvh Polish] - Perbaikan Audit Browser (Desktop, Tablet, Mobile) & Penataan Ringkas Section
+- **Tanggal & Waktu:** 2026-12-07 23:20 WIB
+- **Ringkasan Perubahan:** Menerapkan seluruh 6 temuan audit browser Chrome DevTools (`1440×900`, `768×1024`, `390×844`) pada `/` dan `/portfolio/[token]` sekaligus merancang ulang kartu Layanan, Keunggulan, Perangkat, Alur Kerja, dan Galeri Proyek agar ringkas, proporsional, dan sebisa mungkin muat dalam `max 100dvh` di Desktop, Tablet, maupun Mobile.
+- **File Diubah:**
+  - `components/OpeningScreen.tsx` (menghapus `aria-hidden={!isOpen}` sambil mempertahankan `inert={!isOpen}` serta mem-blur elemen fokus aktif sebelum dismiss untuk mencegah peringatan fokus Chrome)
+  - `modules/public/share/components/ProjectCoverOpeningScreen.tsx` (membungkus `BrandLogo` dalam span responsif agar tidak tampil ganda di 390px, menambah `whitespace-nowrap shrink-0` pada lencana `"Proyek X dari Y"`, menambah `priority` gambar sampul, dan memberi jarak aman bawah `pb-24` untuk pill navigasi mobile)
+  - `modules/public/home/components/LookbookHeader.tsx` (memadatkan padding vertikal header `py-2.5 sm:py-3.5`)
+  - `modules/public/home/components/ServicesSection.tsx` & `AdvantagesSection.tsx` (menghapus seluruh penomoran `01/02`, menghapus *caption* `"Observasi & Ketepatan Rasa / 35mm"` di bawah foto `AdvantagesSection`, menghapus stagger `sm:even:mt-8`, dan menata ulang menjadi kisi 2 kolom kartu `SpotlightCard` yang ringkas dan proporsional mendekati `<= 100dvh`)
+  - `modules/public/home/components/GearsSection.tsx` (menghapus penomoran kategori, menghilangkan *nested scroll* di mobile/tablet, dan memadatkan kartu kategori & pill item dengan tetap mempertahankan masker `.clip-camera-steps` beserta interaksi hover/tap)
+  - `modules/public/home/components/WorkflowsSection.tsx`, `PersonalInfoSection.tsx`, `ClosingThankYouSection.tsx`, `PublicProjectsSection.tsx`, `ProjectDetailVideoSection.tsx` (memadatkan tipografi/jarak vertikal, menambahkan `priority` pada potret/sampul utama, dan menetapkan ruang bawah aman `pb-24` agar bebas tabrakan dengan pill `^ v` mobile maupun tepi bawah tablet)
+  - `modules/public/share/components/ProjectImagesGallerySection.tsx` (mengubah galeri mobile dari 1 kolom menjadi *masonry* 2 kolom `columns-2 sm:columns-3 lg:columns-4`, memperbesar foto lightbox pada mobile dengan memindahkan tombol Prev/Next ke baris kontrol bawah di `< sm`, serta menyembunyikan teks petunjuk `Esc` di mobile)
+  - `.agents/docs/ARCHITECTURE.md`, `.agents/docs/AI_WORKLOG.md` (diperbarui)
+- **Verifikasi:**
+  - Audit statis: `STYLE_HITS=0`, seluruh 9 aset `public/images/` aktif terpakai.
+  - `npm run lint` dan `npx tsc --noEmit` lulus (exit code 0, tanpa warning/error).
+  - `npm run build` lulus penuh di Turbopack (exit code 0, seluruh 15 rute terkompilasi bersih).

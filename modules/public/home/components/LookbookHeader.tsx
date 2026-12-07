@@ -46,7 +46,7 @@ export function LookbookHeader({
 
   return (
     <header
-      className={`lookbook-header-flow relative z-20 flex shrink-0 items-center justify-between gap-3 bg-transparent px-4 py-3.5 sm:gap-4 sm:px-12 sm:py-5 lg:px-16 ${
+      className={`lookbook-header-flow relative z-20 flex shrink-0 items-center justify-between gap-3 bg-transparent px-4 py-2.5 sm:gap-4 sm:px-10 sm:py-3.5 lg:px-14 ${
         isOnDark ? 'text-[#f8fafc]' : 'text-ink'
       }`}
     >

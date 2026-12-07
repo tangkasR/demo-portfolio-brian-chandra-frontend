@@ -56,7 +56,7 @@ export function PersonalInfoSection({
         sectionTitle="Portofolio"
       />
 
-      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-6 pt-2 pb-16 sm:px-12 sm:py-8 md:pb-10 lg:px-16">
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-5 pt-1 pb-24 sm:px-10 sm:py-5 md:pb-10 lg:px-14">
         {isLoading ? (
           <SectionLoadingSkeleton variant="split" />
         ) : errorMessage ? (
@@ -68,14 +68,14 @@ export function PersonalInfoSection({
             <SectionEmptyState message="Informasi profil fotografer belum tersedia saat ini." />
           </div>
         ) : (
-          <div className="grid w-full grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-12">
-            <div className="relative z-20 order-2 space-y-5 lg:order-1 lg:col-span-6">
-              <div className="space-y-3">
-                <h2 className="font-serif text-[clamp(2.65rem,6.2vw,5.4rem)] leading-[0.94] font-normal tracking-[-0.025em] text-ink book-title-reveal">
+          <div className="grid w-full grid-cols-1 items-center gap-5 lg:grid-cols-12 lg:gap-10">
+            <div className="relative z-20 order-2 space-y-3.5 sm:space-y-4 lg:order-1 lg:col-span-6">
+              <div className="space-y-2">
+                <h2 className="font-serif text-[clamp(2.2rem,5.2vw,4.75rem)] leading-[0.94] font-normal tracking-[-0.025em] text-ink book-title-reveal">
                   {profile.full_name}
                 </h2>
                 {profile.tagline ? (
-                  <p className="font-serif text-lg italic leading-snug text-primary-ink sm:text-2xl book-reveal book-reveal-delay-1">
+                  <p className="font-serif text-lg italic leading-snug text-primary-ink sm:text-xl book-reveal book-reveal-delay-1">
                     {profile.tagline}
                   </p>
                 ) : null}
@@ -87,7 +87,7 @@ export function PersonalInfoSection({
                 </p>
               ) : null}
 
-              <div className="space-y-4 border-t border-border pt-4 book-reveal book-reveal-delay-3">
+              <div className="space-y-3 border-t border-border pt-3.5 book-reveal book-reveal-delay-3">
                 {profile.city ? (
                   <p className="inline-flex items-center gap-2 text-xs text-ink-muted sm:text-sm">
                     <MapPin
@@ -163,9 +163,10 @@ export function PersonalInfoSection({
                     alt={`Potret ${profile.full_name}`}
                     width={profile.profile_image_width || 864}
                     height={profile.profile_image_height || 1209}
+                    priority
                     unoptimized
-                    loadingPlaceholderClassName="min-h-[38dvh] min-w-[220px] sm:min-h-[44dvh] sm:min-w-[280px] lg:min-h-[58dvh] lg:min-w-[340px]"
-                    className="h-auto max-h-[48dvh] w-auto max-w-full object-contain sm:max-h-[56dvh] lg:max-h-[72dvh]"
+                    loadingPlaceholderClassName="min-h-[26dvh] min-w-[200px] sm:min-h-[36dvh] sm:min-w-[260px] lg:min-h-[54dvh] lg:min-w-[340px]"
+                    className="h-auto max-h-[34dvh] w-auto max-w-full object-contain sm:max-h-[42dvh] lg:max-h-[68dvh]"
                   />
                 ) : (
                   <SkeletonImage
@@ -173,8 +174,9 @@ export function PersonalInfoSection({
                     alt={`Potret editorial ${profile.full_name}`}
                     width={538}
                     height={955}
-                    loadingPlaceholderClassName="min-h-[38dvh] min-w-[220px] sm:min-h-[44dvh] sm:min-w-[280px] lg:min-h-[58dvh] lg:min-w-[340px]"
-                    className="h-auto max-h-[48dvh] w-auto max-w-full object-contain sm:max-h-[56dvh] lg:max-h-[72dvh]"
+                    priority
+                    loadingPlaceholderClassName="min-h-[26dvh] min-w-[200px] sm:min-h-[36dvh] sm:min-w-[260px] lg:min-h-[54dvh] lg:min-w-[340px]"
+                    className="h-auto max-h-[34dvh] w-auto max-w-full object-contain sm:max-h-[42dvh] lg:max-h-[68dvh]"
                   />
                 )}
               </TiltMediaFrame>

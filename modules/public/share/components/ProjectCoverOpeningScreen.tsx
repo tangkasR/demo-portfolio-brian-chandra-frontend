@@ -36,6 +36,7 @@ export function ProjectCoverOpeningScreen({
           src={project.cover_image_url}
           alt={`Sampul proyek ${project.title}`}
           fill
+          priority
           unoptimized
           sizes="100vw"
           className="object-cover object-center"
@@ -45,6 +46,7 @@ export function ProjectCoverOpeningScreen({
           src="/images/studio-backdrop.jpg"
           alt={`Sampul arsitektural proyek ${project.title}`}
           fill
+          priority
           sizes="100vw"
           className="object-cover object-center"
         />
@@ -55,38 +57,40 @@ export function ProjectCoverOpeningScreen({
         className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0b111e]/95 via-[#0b111e]/45 to-[#0b111e]/45"
       />
 
-      <header className="relative z-10 flex items-center justify-between gap-4 px-6 py-6 sm:px-12 lg:px-16">
+      <header className="relative z-10 flex items-center justify-between gap-2 px-4 py-4 sm:gap-4 sm:px-10 sm:py-6 lg:px-14">
         <button
           type="button"
           onClick={() => goToSection(0)}
           aria-label={`Kembali ke profil ${displayBrand}`}
-          className="inline-flex min-h-10 items-center rounded-[var(--radius-sm)] transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b483]"
+          className="inline-flex min-h-10 shrink-0 items-center rounded-[var(--radius-sm)] transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b483]"
         >
-          <BrandLogo
-            variant="compact"
-            tone="on-dark"
-            size="sm"
-            className="sm:hidden"
-            title={displayBrand}
-          />
-          <BrandLogo
-            variant="full"
-            tone="on-dark"
-            size="sm"
-            className="hidden sm:inline-flex"
-            title={displayBrand}
-          />
+          <span className="inline-flex sm:hidden">
+            <BrandLogo
+              variant="compact"
+              tone="on-dark"
+              size="sm"
+              title={displayBrand}
+            />
+          </span>
+          <span className="hidden sm:inline-flex">
+            <BrandLogo
+              variant="full"
+              tone="on-dark"
+              size="sm"
+              title={displayBrand}
+            />
+          </span>
         </button>
 
-        <div className="flex items-center gap-3">
-          <span className="rounded-full border border-[#f8fafc]/20 bg-[#0b111e]/45 px-3 py-1 text-xs font-medium tabular-nums text-[#f1f5f9]/90 backdrop-blur-sm">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <span className="shrink-0 whitespace-nowrap rounded-full border border-[#f8fafc]/20 bg-[#0b111e]/45 px-2.5 py-1 text-[11px] font-medium tabular-nums text-[#f1f5f9]/90 backdrop-blur-sm sm:px-3 sm:text-xs">
             Proyek {projectNumber} dari {totalProjects}
           </span>
           <ThemeToggle variant="icon" />
         </div>
       </header>
 
-      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col justify-end px-6 pb-10 sm:px-12 sm:pb-14 lg:px-16">
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col justify-end px-5 pb-24 sm:px-10 sm:pb-14 lg:px-14">
         <div className="max-w-2xl space-y-5">
           <div className="h-px w-14 bg-[#d4b483]" aria-hidden="true" />
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { SkeletonImage } from '@/components/SkeletonImage';
 import { EditorialCameraCanvas } from '@/modules/public/home/components/EditorialCameraCanvas';
@@ -32,6 +32,21 @@ export function OpeningScreen({
   imageAlt = 'Suasana senja arsitektural studio fotografi Brian Chandra bernuansa biru dan sampanye hangat',
 }: OpeningScreenProps) {
   const [isDismissed, setIsDismissed] = useState(!isOpen);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      return;
+    }
+
+    const activeEl = document.activeElement;
+    if (
+      activeEl instanceof HTMLElement &&
+      containerRef.current?.contains(activeEl)
+    ) {
+      activeEl.blur();
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen || isDismissed) {
@@ -51,9 +66,9 @@ export function OpeningScreen({
 
   return (
     <div
+      ref={containerRef}
       role="region"
       aria-label="Halaman pembuka portofolio"
-      aria-hidden={!isOpen}
       inert={!isOpen}
       data-active={isOpen ? 'true' : 'false'}
       className={`fixed inset-0 z-[55] h-dvh w-full overflow-hidden bg-canvas text-ink transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-opacity motion-reduce:duration-200 ${
@@ -108,7 +123,10 @@ export function OpeningScreen({
             <div className="flex flex-wrap items-center gap-4 pt-3 book-reveal book-reveal-delay-3">
               <button
                 type="button"
-                onClick={onEnter}
+                onClick={(event) => {
+                  event.currentTarget.blur();
+                  onEnter();
+                }}
                 className="group inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-primary px-6 py-3 text-sm font-medium text-primary-foreground transition-[background-color,transform] duration-200 hover:-translate-y-0.5 hover:bg-primary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <span>{ctaLabel}</span>

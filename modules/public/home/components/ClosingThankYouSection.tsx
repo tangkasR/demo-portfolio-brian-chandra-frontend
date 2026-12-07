@@ -56,13 +56,13 @@ export function ClosingThankYouSection({
 
       <LookbookHeader brandName={brandName} sectionTitle="Penutup" />
 
-      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-6 pt-2 pb-16 sm:px-12 sm:py-8 md:pb-10 lg:px-16">
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-5 pt-1 pb-24 sm:px-10 sm:py-5 md:pb-10 lg:px-14">
         {isLoading ? (
           <SectionLoadingSkeleton variant="split" />
         ) : (
-          <div className="grid w-full grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-14">
-            <div className="order-2 space-y-6 lg:order-1 lg:col-span-7">
-              <h2 className="font-serif text-[clamp(3.25rem,8.5vw,7.25rem)] leading-[0.88] font-normal tracking-[-0.025em] text-ink book-title-reveal">
+          <div className="grid w-full grid-cols-1 items-center gap-5 lg:grid-cols-12 lg:gap-12">
+            <div className="order-2 space-y-4 sm:space-y-5 lg:order-1 lg:col-span-7">
+              <h2 className="font-serif text-[clamp(2.65rem,7vw,6rem)] leading-[0.88] font-normal tracking-[-0.025em] text-ink book-title-reveal">
                 Terima{' '}
                 <span className="italic text-primary-ink">Kasih.</span>
               </h2>
@@ -73,7 +73,7 @@ export function ClosingThankYouSection({
                   : `Setiap acara menyimpan cerita yang hanya hadir satu kali. Hubungi ${displayName} secara langsung untuk meminta tautan akses portofolio lengkap maupun konsultasi jadwal liputan.`}
               </p>
 
-              <div className="space-y-4 border-t border-border pt-5 book-reveal book-reveal-delay-2">
+              <div className="space-y-3 border-t border-border pt-4 book-reveal book-reveal-delay-2">
                 {profile?.city ? (
                   <p className="inline-flex items-center gap-2 text-xs text-ink-muted sm:text-sm">
                     <MapPin
@@ -169,9 +169,10 @@ export function ClosingThankYouSection({
                       alt={`Potret ${displayName}`}
                       width={profile?.profile_image_width || 864}
                       height={profile?.profile_image_height || 1209}
+                      priority
                       unoptimized
-                      loadingPlaceholderClassName="min-h-[36dvh] min-w-[200px] sm:min-h-[44dvh] sm:min-w-[260px] lg:min-h-[54dvh] lg:min-w-[320px]"
-                      className="h-auto max-h-[44dvh] w-auto max-w-full object-contain sm:max-h-[52dvh] lg:max-h-[68dvh]"
+                      loadingPlaceholderClassName="min-h-[26dvh] min-w-[200px] sm:min-h-[34dvh] sm:min-w-[260px] lg:min-h-[50dvh] lg:min-w-[320px]"
+                      className="h-auto max-h-[32dvh] w-auto max-w-full object-contain sm:max-h-[40dvh] lg:max-h-[64dvh]"
                     />
                   ) : (
                     <SkeletonImage
@@ -179,8 +180,9 @@ export function ClosingThankYouSection({
                       alt={`Potret editorial ${displayName}`}
                       width={538}
                       height={955}
-                      loadingPlaceholderClassName="min-h-[36dvh] min-w-[200px] sm:min-h-[44dvh] sm:min-w-[260px] lg:min-h-[54dvh] lg:min-w-[320px]"
-                      className="h-auto max-h-[44dvh] w-auto max-w-full object-contain sm:max-h-[52dvh] lg:max-h-[68dvh]"
+                      priority
+                      loadingPlaceholderClassName="min-h-[26dvh] min-w-[200px] sm:min-h-[34dvh] sm:min-w-[260px] lg:min-h-[50dvh] lg:min-w-[320px]"
+                      className="h-auto max-h-[32dvh] w-auto max-w-full object-contain sm:max-h-[40dvh] lg:max-h-[64dvh]"
                     />
                   )}
                 </TiltMediaFrame>

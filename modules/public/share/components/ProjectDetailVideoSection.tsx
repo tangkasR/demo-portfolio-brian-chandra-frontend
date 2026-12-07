@@ -25,7 +25,7 @@ export function ProjectDetailVideoSection({
 
       <LookbookHeader brandName={brandName} sectionTitle="Detail & Video" />
 
-      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-6 pt-2 pb-16 sm:px-12 sm:py-8 md:pb-10 lg:px-16">
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-5 pt-2 pb-24 sm:px-10 sm:py-5 md:pb-10 lg:px-14">
         <div className="grid w-full grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-12">
           <div className="order-2 space-y-5 lg:order-1 lg:col-span-4">
             <h2 className="font-serif text-[clamp(2rem,4.2vw,3.5rem)] leading-[1.02] font-normal tracking-[-0.02em] text-ink book-title-reveal">
@@ -101,6 +101,7 @@ export function ProjectDetailVideoSection({
                       src={project.cover_image_url}
                       alt={project.title}
                       fill
+                      priority
                       unoptimized
                       sizes="(min-width: 1024px) 60vw, 100vw"
                       className="object-cover object-center transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.025]"
@@ -110,6 +111,7 @@ export function ProjectDetailVideoSection({
                       src="/images/project-cover-fallback.webp"
                       alt={project.title}
                       fill
+                      priority
                       sizes="(min-width: 1024px) 60vw, 100vw"
                       className="object-cover object-center transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.025]"
                     />

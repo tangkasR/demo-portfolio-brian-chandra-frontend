@@ -32,7 +32,7 @@ export function AdvantagesSection({
 
       <LookbookHeader brandName={brandName} sectionTitle="Keunggulan" />
 
-      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-6 pt-2 pb-16 sm:px-12 sm:py-8 md:pb-10 lg:px-16">
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-5 pt-1 pb-24 sm:px-10 sm:py-4 md:pb-8 lg:px-14">
         {isLoading ? (
           <SectionLoadingSkeleton variant="cards" rows={4} />
         ) : errorMessage ? (
@@ -40,14 +40,14 @@ export function AdvantagesSection({
             <SectionErrorNotice message={errorMessage} onRetry={onRetry} />
           </div>
         ) : (
-          <div className="grid w-full grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
-            <div className="space-y-7 lg:col-span-8">
-              <div className="space-y-3">
-                <h2 className="font-serif text-[clamp(2.3rem,5vw,4.35rem)] leading-[0.98] font-normal tracking-[-0.025em] text-ink book-title-reveal">
+          <div className="grid w-full grid-cols-1 items-center gap-5 sm:gap-6 lg:grid-cols-12 lg:gap-10">
+            <div className="space-y-4 lg:col-span-8">
+              <div className="space-y-1.5">
+                <h2 className="font-serif text-[clamp(1.85rem,3.5vw,3.1rem)] leading-[1.0] font-normal tracking-[-0.025em] text-ink book-title-reveal">
                   Pendekatan{' '}
                   <span className="italic text-primary-ink">di Balik Lensa</span>
                 </h2>
-                <p className="max-w-[50ch] text-xs leading-relaxed text-ink-muted sm:text-sm book-reveal book-reveal-delay-1">
+                <p className="max-w-[52ch] text-xs leading-relaxed text-ink-muted sm:text-[13px] book-reveal book-reveal-delay-1">
                   Dalam setiap proyek, setiap keputusan visual berpijak pada
                   ketepatan cahaya, ritme alami, serta rasa hormat pada momen
                   yang sedang berlangsung.
@@ -57,26 +57,24 @@ export function AdvantagesSection({
               {advantages.length === 0 ? (
                 <SectionEmptyState message="Daftar keunggulan belum tersedia saat ini." />
               ) : (
-                <ol className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2 book-reveal book-reveal-delay-1">
-                  {advantages.map((item, idx) => (
+                <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 book-reveal book-reveal-delay-1">
+                  {advantages.map((item) => (
                     <SpotlightCard
                       as="li"
                       key={item.id}
-                      className="group rounded-[var(--radius-md)] border border-transparent p-3.5 transition-colors hover:border-border-strong/80 hover:bg-surface/65 sm:even:mt-8"
+                      className="group relative overflow-hidden rounded-[var(--radius-md)] border border-border/80 bg-surface-subtle/60 px-3.5 py-2.5 backdrop-blur-xs transition-[border-color,background-color,transform] duration-200 hover:-translate-y-0.5 hover:border-accent/60 hover:bg-surface/95 sm:px-4 sm:py-3"
                     >
-                      <div className="relative z-10 space-y-2">
+                      <div className="relative z-10 flex items-stretch gap-3">
                         <span
                           aria-hidden="true"
-                          className="block font-serif text-3xl italic leading-none tabular-nums text-border-strong transition-colors duration-200 group-hover:text-accent sm:text-4xl"
-                        >
-                          {String(idx + 1).padStart(2, '0')}
-                        </span>
-                        <div className="space-y-1.5 border-t border-border-strong pt-3 transition-colors duration-200 group-hover:border-primary/50">
-                          <h3 className="font-serif text-xl font-normal tracking-tight text-ink transition-transform duration-200 group-hover:translate-x-0.5 sm:text-2xl">
+                          className="w-0.5 shrink-0 rounded-full bg-border-strong transition-colors duration-200 group-hover:bg-accent"
+                        />
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <h3 className="font-serif text-[16px] leading-snug font-normal tracking-tight text-ink transition-colors duration-200 group-hover:text-primary-ink sm:text-[17px]">
                             {item.point_text}
                           </h3>
                           {item.description ? (
-                            <p className="text-xs leading-relaxed text-ink-muted sm:text-sm">
+                            <p className="line-clamp-3 text-xs leading-relaxed text-ink-muted">
                               {item.description}
                             </p>
                           ) : null}
@@ -84,31 +82,23 @@ export function AdvantagesSection({
                       </div>
                     </SpotlightCard>
                   ))}
-                </ol>
+                </ul>
               )}
             </div>
 
-            <div className="lg:col-span-4 lg:mt-14 book-reveal-scale book-reveal-delay-2">
-              <figure className="space-y-3">
-                <TiltMediaFrame
-                  showCorners
-                  className="relative aspect-[16/10] w-full overflow-hidden rounded-[var(--radius-sm)] bg-surface-subtle lg:aspect-[3/4]"
-                >
-                  <SkeletonImage
-                    src="/images/frame-photo.jpg"
-                    alt="Momen candid pasangan yang diabadikan secara natural"
-                    fill
-                    sizes="(min-width: 1024px) 30vw, 100vw"
-                    className="object-cover object-center transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
-                  />
-                </TiltMediaFrame>
-                <figcaption className="flex items-center justify-between text-xs text-ink-muted">
-                  <span className="font-serif italic text-ink">
-                    Observasi &amp; Ketepatan Rasa
-                  </span>
-                  <span className="tabular-nums">35mm</span>
-                </figcaption>
-              </figure>
+            <div className="lg:col-span-4 book-reveal-scale book-reveal-delay-2">
+              <TiltMediaFrame
+                showCorners
+                className="relative aspect-[21/9] w-full overflow-hidden rounded-[var(--radius-sm)] bg-surface-subtle sm:aspect-[16/9] lg:aspect-[4/5] lg:max-h-[60dvh]"
+              >
+                <SkeletonImage
+                  src="/images/frame-photo.jpg"
+                  alt="Momen candid pasangan yang diabadikan secara natural"
+                  fill
+                  sizes="(min-width: 1024px) 32vw, 100vw"
+                  className="object-cover object-center transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                />
+              </TiltMediaFrame>
             </div>
           </div>
         )}

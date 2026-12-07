@@ -40,21 +40,21 @@ function BlueprintStep({
       as="article"
       onMouseEnter={onFocus}
       onMouseLeave={onBlur}
-      className={`w-full max-w-md rounded-[var(--radius-md)] border px-3.5 py-2.5 transition-[border-color,background-color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+      className={`w-full max-w-md rounded-[var(--radius-md)] border px-3 py-1.5 sm:px-3.5 sm:py-2 transition-[border-color,background-color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
         isHighlighted
           ? 'border-accent/55 bg-surface/75'
           : 'border-transparent hover:border-border-strong/70 hover:bg-surface/45'
       } ${align === 'right' ? 'md:hover:-translate-x-1' : 'hover:translate-x-1'} ${alignCls}`}
     >
-      <div className="relative z-10 space-y-1.5">
+      <div className="relative z-10 space-y-0.5">
         <p className="text-[11px] font-medium tracking-wide text-accent-ink tabular-nums">
           Tahap {String(step.step_number).padStart(2, '0')}
         </p>
-        <h3 className="font-serif text-xl font-normal tracking-tight text-ink sm:text-2xl">
+        <h3 className="font-serif text-base font-normal tracking-tight text-ink sm:text-lg">
           {step.title}
         </h3>
         {step.description ? (
-          <p className="whitespace-pre-line text-xs leading-relaxed text-ink-muted sm:text-sm">
+          <p className="whitespace-pre-line text-xs leading-snug text-ink-muted">
             {step.description}
           </p>
         ) : null}
@@ -78,7 +78,7 @@ export function WorkflowsSection({
 
       <LookbookHeader brandName={brandName} sectionTitle="Alur Kerja" />
 
-      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-6 pt-2 pb-16 sm:px-12 sm:py-8 md:pb-10 lg:px-16">
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-5 pt-1 pb-24 sm:px-10 sm:py-4 md:pb-8 lg:px-14">
         {isLoading ? (
           <SectionLoadingSkeleton variant="timeline" rows={4} />
         ) : errorMessage ? (
@@ -86,14 +86,14 @@ export function WorkflowsSection({
             <SectionErrorNotice message={errorMessage} onRetry={onRetry} />
           </div>
         ) : (
-          <div className="w-full space-y-8 sm:space-y-10">
-            <div className="grid grid-cols-1 items-end gap-6 lg:grid-cols-12 lg:gap-12">
-              <div className="space-y-3 lg:col-span-7">
-                <h2 className="font-serif text-[clamp(2.3rem,5vw,4.3rem)] leading-[0.98] font-normal tracking-[-0.025em] text-ink book-title-reveal">
+          <div className="w-full space-y-4 sm:space-y-5">
+            <div className="grid grid-cols-1 items-end gap-4 lg:grid-cols-12 lg:gap-8">
+              <div className="space-y-1.5 lg:col-span-7">
+                <h2 className="font-serif text-[clamp(1.85rem,3.4vw,3rem)] leading-[1.0] font-normal tracking-[-0.025em] text-ink book-title-reveal">
                   Alur Kerja{' '}
                   <span className="italic text-primary-ink">Terstruktur</span>
                 </h2>
-                <p className="max-w-[50ch] text-xs leading-relaxed text-ink-muted sm:text-sm book-reveal book-reveal-delay-1">
+                <p className="max-w-[52ch] text-xs leading-relaxed text-ink-muted sm:text-[13px] book-reveal book-reveal-delay-1">
                   Rangkaian tahapan dari konsultasi konsep hingga kurasi galeri
                   akhir agar setiap proyek berjalan tenang dan tepat waktu.
                 </p>
@@ -102,7 +102,7 @@ export function WorkflowsSection({
               <div className="lg:col-span-5 book-reveal-scale book-reveal-delay-1">
                 <TiltMediaFrame
                   showCorners
-                  className="relative aspect-[21/9] w-full overflow-hidden rounded-[var(--radius-sm)] bg-surface-subtle"
+                  className="relative aspect-[24/7] w-full overflow-hidden rounded-[var(--radius-sm)] bg-surface-subtle sm:aspect-[21/7]"
                 >
                   <SkeletonImage
                     src="/images/workflow-editorial.webp"
@@ -124,7 +124,7 @@ export function WorkflowsSection({
                     Konsultasi Awal
                   </span>
                   <div
-                    className="ml-4.5 mt-2 h-5 w-px bg-border-strong md:ml-0 md:h-6"
+                    className="ml-3.5 mt-1.5 h-3 w-px bg-border-strong md:ml-0 md:h-3"
                     aria-hidden="true"
                   />
                 </div>
@@ -142,13 +142,13 @@ export function WorkflowsSection({
                     return (
                       <li key={step.id}>
                         <div className="flex items-stretch md:hidden">
-                          <div className="flex w-9 shrink-0 flex-col items-center">
+                          <div className="flex w-7 shrink-0 flex-col items-center">
                             <span
-                              className="h-3 w-px bg-border-strong"
+                              className="h-2 w-px bg-border-strong"
                               aria-hidden="true"
                             />
                             <span
-                              className={`relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border font-serif text-xs italic tabular-nums transition-[border-color,background-color,color,transform] duration-200 ${
+                              className={`relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border font-serif text-[11px] italic tabular-nums transition-[border-color,background-color,color,transform] duration-200 ${
                                 isHighlighted
                                   ? 'scale-110 border-accent bg-accent-soft text-accent-ink'
                                   : 'border-ink/35 bg-canvas text-ink'
@@ -164,7 +164,7 @@ export function WorkflowsSection({
                             />
                           </div>
 
-                          <div className="flex min-w-0 flex-1 items-start pt-2 pb-5 pl-3">
+                          <div className="flex min-w-0 flex-1 items-start pt-1 pb-3 pl-2.5">
                             <BlueprintStep
                               step={step}
                               align="left"
@@ -176,7 +176,7 @@ export function WorkflowsSection({
                         </div>
 
                         <div className="hidden md:grid md:grid-cols-[1fr_auto_1fr] md:items-stretch">
-                          <div className="flex items-center justify-end py-2.5">
+                          <div className="flex items-center justify-end py-1">
                             {isLeftBranch ? (
                               <div className="flex w-full items-center justify-end gap-4">
                                 <BlueprintStep
@@ -204,7 +204,7 @@ export function WorkflowsSection({
                               className="w-px flex-1 bg-border-strong"
                             />
                             <span
-                              className={`relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border font-serif text-sm italic tabular-nums transition-[border-color,background-color,color,transform] duration-200 ${
+                              className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border font-serif text-xs italic tabular-nums transition-[border-color,background-color,color,transform] duration-200 ${
                                 isHighlighted
                                   ? 'scale-110 border-accent bg-accent-soft text-accent-ink'
                                   : 'border-ink/35 bg-canvas text-ink'
@@ -220,7 +220,7 @@ export function WorkflowsSection({
                             />
                           </div>
 
-                          <div className="flex items-center justify-start py-2.5">
+                          <div className="flex items-center justify-start py-1">
                             {!isLeftBranch ? (
                               <div className="flex w-full items-center justify-start gap-4">
                                 <span
@@ -249,7 +249,7 @@ export function WorkflowsSection({
 
                 <div className="flex flex-col items-start md:items-center">
                   <div
-                    className="ml-4.5 mb-2 h-5 w-px bg-border md:ml-0"
+                    className="ml-3.5 mb-1.5 h-3 w-px bg-border md:ml-0"
                     aria-hidden="true"
                   />
                   <span className="font-serif text-xs italic text-primary-ink">

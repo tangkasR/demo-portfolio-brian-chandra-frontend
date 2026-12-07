@@ -83,9 +83,9 @@ export function ProjectImagesGallerySection({
 
       <LookbookHeader brandName={brandName} sectionTitle="Galeri Foto" />
 
-      <div className="relative z-10 mx-auto w-full max-w-6xl flex-1 space-y-7 px-6 pt-3 pb-20 sm:space-y-9 sm:px-12 sm:py-8 md:pb-12 lg:px-16">
-        <div className="flex flex-col justify-between gap-3 border-b border-border pb-5 sm:flex-row sm:items-end">
-          <h2 className="font-serif text-[clamp(2.1rem,4.5vw,3.75rem)] leading-[1.02] font-normal tracking-[-0.025em] text-ink book-title-reveal">
+      <div className="relative z-10 mx-auto w-full max-w-6xl flex-1 space-y-5 px-4 pt-2 pb-24 sm:space-y-6 sm:px-10 sm:py-5 md:pb-10 lg:px-14">
+        <div className="flex flex-col justify-between gap-2.5 border-b border-border pb-3.5 sm:flex-row sm:items-end sm:pb-4">
+          <h2 className="font-serif text-[clamp(1.8rem,3.8vw,3.15rem)] leading-[1.02] font-normal tracking-[-0.025em] text-ink book-title-reveal">
             Galeri <span className="italic text-primary-ink">{project.title}</span>
           </h2>
 
@@ -97,9 +97,9 @@ export function ProjectImagesGallerySection({
         {images.length === 0 ? (
           <SectionEmptyState message="Belum ada foto galeri yang tersedia untuk proyek ini." />
         ) : (
-          <div className="columns-1 gap-5 space-y-5 sm:columns-2 lg:columns-3 book-reveal book-reveal-delay-1">
+          <div className="columns-2 gap-2.5 space-y-2.5 sm:columns-3 sm:gap-3.5 sm:space-y-3.5 lg:columns-4 lg:gap-4 lg:space-y-4 book-reveal book-reveal-delay-1">
             {images.map((item, idx) => (
-              <figure key={item.id} className="break-inside-avoid space-y-2">
+              <figure key={item.id} className="break-inside-avoid space-y-1.5">
                 <TiltMediaFrame
                   showCorners
                   className="overflow-hidden rounded-[var(--radius-sm)] bg-canvas"
@@ -120,13 +120,13 @@ export function ProjectImagesGallerySection({
                       width={item.width || 1200}
                       height={item.height || 800}
                       unoptimized
-                      loadingPlaceholderClassName="min-h-[220px] w-full"
+                      loadingPlaceholderClassName="min-h-[120px] w-full sm:min-h-[180px]"
                       wrapperClassName="w-full"
                       className="h-auto w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:scale-[1.025]"
                     />
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute right-3 bottom-3 z-20 inline-flex items-center gap-1.5 rounded-full border border-[#f8fafc]/25 bg-[#0b111e]/75 px-2.5 py-1 text-[11px] font-medium text-[#f8fafc] opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100"
+                      className="pointer-events-none absolute right-2.5 bottom-2.5 z-20 hidden items-center gap-1.5 rounded-full border border-[#f8fafc]/25 bg-[#0b111e]/75 px-2.5 py-1 text-[11px] font-medium text-[#f8fafc] opacity-0 backdrop-blur-sm transition-opacity duration-200 group-hover:opacity-100 sm:inline-flex"
                     >
                       <Expand className="h-3 w-3 text-[#d4b483]" />
                       <span>Perbesar</span>
@@ -134,7 +134,7 @@ export function ProjectImagesGallerySection({
                   </button>
                 </TiltMediaFrame>
                 {item.caption ? (
-                  <figcaption className="font-serif text-xs italic leading-relaxed text-ink-muted">
+                  <figcaption className="font-serif text-[11px] italic leading-relaxed text-ink-muted sm:text-xs">
                     {item.caption}
                   </figcaption>
                 ) : null}
@@ -150,7 +150,7 @@ export function ProjectImagesGallerySection({
               role="dialog"
               aria-modal="true"
               aria-label={`Tampilan penuh foto ${lightboxIndex !== null ? lightboxIndex + 1 : 1} dari ${project.title}`}
-              className="fixed inset-0 z-[60] flex flex-col justify-between bg-[#05080f]/97 p-5 text-[#f8fafc] backdrop-blur-md sm:p-8 animate-fade-in"
+              className="fixed inset-0 z-[60] flex flex-col justify-between bg-[#05080f]/97 p-4 text-[#f8fafc] backdrop-blur-md sm:p-8 animate-fade-in"
             >
               <div className="flex items-center justify-between gap-4 border-b border-[#f8fafc]/10 pb-3">
                 <div className="flex min-w-0 items-baseline gap-3">
@@ -173,19 +173,19 @@ export function ProjectImagesGallerySection({
                 </button>
               </div>
 
-              <div className="relative my-4 flex min-h-0 flex-1 items-center justify-center gap-4">
+              <div className="relative my-3 flex min-h-0 flex-1 items-center justify-center sm:my-4 sm:gap-4">
                 {images.length > 1 ? (
                   <button
                     type="button"
                     onClick={showPrevImage}
                     aria-label="Foto sebelumnya"
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#f8fafc]/20 text-[#f8fafc] transition-colors hover:border-[#d4b483] hover:text-[#d4b483]"
+                    className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#f8fafc]/20 text-[#f8fafc] transition-colors hover:border-[#d4b483] hover:text-[#d4b483] sm:inline-flex"
                   >
                     <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                   </button>
                 ) : null}
 
-                <div className="relative flex max-h-full max-w-5xl items-center justify-center overflow-hidden animate-modal-in">
+                <div className="relative flex max-h-full w-full max-w-5xl items-center justify-center overflow-hidden sm:w-auto animate-modal-in">
                   <SkeletonImage
                     src={activeImage.image_url}
                     alt={
@@ -195,8 +195,8 @@ export function ProjectImagesGallerySection({
                     width={activeImage.width || 1600}
                     height={activeImage.height || 1067}
                     unoptimized
-                    loadingPlaceholderClassName="min-h-[45dvh] min-w-[280px] sm:min-w-[460px]"
-                    className="max-h-[78dvh] w-auto object-contain"
+                    loadingPlaceholderClassName="min-h-[38dvh] w-full sm:min-h-[45dvh] sm:min-w-[460px]"
+                    className="max-h-[68dvh] w-full object-contain sm:max-h-[78dvh] sm:w-auto"
                   />
                 </div>
 
@@ -205,15 +205,44 @@ export function ProjectImagesGallerySection({
                     type="button"
                     onClick={showNextImage}
                     aria-label="Foto berikutnya"
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#f8fafc]/20 text-[#f8fafc] transition-colors hover:border-[#d4b483] hover:text-[#d4b483]"
+                    className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#f8fafc]/20 text-[#f8fafc] transition-colors hover:border-[#d4b483] hover:text-[#d4b483] sm:inline-flex"
                   >
                     <ChevronRight className="h-5 w-5" aria-hidden="true" />
                   </button>
                 ) : null}
               </div>
 
-              <div className="min-h-5 text-center font-serif text-xs italic text-[#cbd5e1]">
-                {activeImage.caption || 'Tekan Esc untuk menutup pratinjau.'}
+              <div className="space-y-2">
+                {images.length > 1 ? (
+                  <div className="flex items-center justify-center gap-4 sm:hidden">
+                    <button
+                      type="button"
+                      onClick={showPrevImage}
+                      aria-label="Foto sebelumnya"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#f8fafc]/25 bg-[#0b111e]/70 text-[#f8fafc] transition-colors hover:border-[#d4b483] hover:text-[#d4b483]"
+                    >
+                      <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={showNextImage}
+                      aria-label="Foto berikutnya"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#f8fafc]/25 bg-[#0b111e]/70 text-[#f8fafc] transition-colors hover:border-[#d4b483] hover:text-[#d4b483]"
+                    >
+                      <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                  </div>
+                ) : null}
+
+                {activeImage.caption ? (
+                  <p className="text-center font-serif text-xs italic text-[#cbd5e1]">
+                    {activeImage.caption}
+                  </p>
+                ) : (
+                  <p className="hidden text-center font-serif text-xs italic text-[#cbd5e1] sm:block">
+                    Tekan Esc untuk menutup pratinjau.
+                  </p>
+                )}
               </div>
             </div>,
             document.body,

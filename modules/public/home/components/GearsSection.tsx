@@ -137,7 +137,7 @@ export function GearsSection({
 
       <LookbookHeader brandName={brandName} sectionTitle="Perangkat" />
 
-      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-6 pt-2 pb-16 sm:px-12 sm:py-8 md:pb-10 lg:px-16">
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-5 pt-1 pb-24 sm:px-10 sm:py-4 md:pb-8 lg:px-14">
         {isLoading ? (
           <SectionLoadingSkeleton variant="split" />
         ) : errorMessage ? (
@@ -145,11 +145,11 @@ export function GearsSection({
             <SectionErrorNotice message={errorMessage} onRetry={onRetry} />
           </div>
         ) : (
-          <div className="grid w-full grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-14">
-            <div className="space-y-5 lg:col-span-5 book-reveal-scale">
+          <div className="grid w-full grid-cols-1 items-center gap-5 sm:gap-6 lg:grid-cols-12 lg:gap-10">
+            <div className="space-y-3 lg:col-span-5 book-reveal-scale">
               <TiltMediaFrame
                 showCorners={false}
-                className="relative mx-auto aspect-[1.25] w-full max-w-[380px] lg:mx-0"
+                className="relative mx-auto aspect-[1.25] w-full max-w-[230px] sm:max-w-[280px] lg:mx-0 lg:max-w-[330px]"
               >
                 <svg width="0" height="0" className="absolute" aria-hidden="true">
                   <defs>
@@ -192,7 +192,7 @@ export function GearsSection({
                     alt={previewAlt}
                     fill
                     unoptimized={isCustomGearPhoto}
-                    sizes="(min-width: 1024px) 36vw, 90vw"
+                    sizes="(min-width: 1024px) 32vw, 80vw"
                     className={`object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03] ${
                       isCustomGearPhoto ? 'object-center' : 'object-[50%_45%]'
                     }`}
@@ -203,7 +203,7 @@ export function GearsSection({
               {activeCategory ? (
                 <div
                   key={`${activeCategory.id}-${activeItem?.id ?? 'cat'}`}
-                  className="mx-auto max-w-sm space-y-1.5 text-center lg:mx-0 lg:text-left animate-fade-in"
+                  className="mx-auto max-w-sm space-y-1 text-center lg:mx-0 lg:text-left animate-fade-in"
                 >
                   <div className="flex items-center justify-center gap-2 lg:justify-start">
                     <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-accent-ink">
@@ -216,18 +216,18 @@ export function GearsSection({
                       </span>
                     ) : null}
                   </div>
-                  <h3 className="font-serif text-xl font-normal text-ink sm:text-2xl">
+                  <h3 className="font-serif text-lg font-normal text-ink sm:text-xl">
                     {activeItem ? activeItem.name : activeCategory.title}
                   </h3>
-                  <p className="text-xs leading-relaxed text-ink-muted sm:text-sm">
+                  <p className="text-xs leading-snug text-ink-muted">
                     {activeItem?.description ||
                       activeCategory.description ||
                       'Perangkat produksi andalan untuk menjaga ketajaman dan kualitas visual di setiap liputan.'}
                   </p>
                 </div>
               ) : (
-                <div className="mx-auto max-w-sm space-y-1.5 text-center lg:mx-0 lg:text-left">
-                  <p className="text-xs leading-relaxed text-ink-muted sm:text-sm">
+                <div className="mx-auto max-w-sm space-y-1 text-center lg:mx-0 lg:text-left">
+                  <p className="text-xs leading-snug text-ink-muted">
                     Perlengkapan optik dan kamera full-frame presisi untuk
                     menjaga ketajaman serta rentang dinamis di segala kondisi
                     pencahayaan.
@@ -242,13 +242,13 @@ export function GearsSection({
               )}
             </div>
 
-            <div className="space-y-6 lg:col-span-7">
-              <div className="space-y-3">
-                <h2 className="font-serif text-[clamp(2.3rem,5vw,4.35rem)] leading-[0.98] font-normal tracking-[-0.025em] text-ink book-title-reveal">
+            <div className="space-y-3.5 lg:col-span-7">
+              <div className="space-y-1.5">
+                <h2 className="font-serif text-[clamp(1.85rem,3.5vw,3.1rem)] leading-[1.0] font-normal tracking-[-0.025em] text-ink book-title-reveal">
                   Perangkat{' '}
                   <span className="italic text-primary-ink">Produksi</span>
                 </h2>
-                <p className="max-w-[50ch] text-xs leading-relaxed text-ink-muted sm:text-sm book-reveal book-reveal-delay-1">
+                <p className="max-w-[52ch] text-xs leading-relaxed text-ink-muted sm:text-[13px] book-reveal book-reveal-delay-1">
                   Koleksi kamera utama, lensa cepat, dan tata cahaya terkalibrasi
                   yang dipilih untuk menjaga konsistensi warna dan ketajaman.
                 </p>
@@ -260,9 +260,9 @@ export function GearsSection({
                 <ul
                   ref={listRef}
                   onMouseLeave={() => setHoveredTarget(null)}
-                  className="max-h-[46dvh] space-y-2.5 overflow-y-auto border-t border-b border-border py-2.5 pr-1 book-reveal book-reveal-delay-1 sm:max-h-[52dvh]"
+                  className="space-y-2 border-t border-b border-border py-2 book-reveal book-reveal-delay-1 lg:max-h-[60dvh] lg:overflow-y-auto lg:pr-1"
                 >
-                  {normalizedGears.map((gear, idx) => {
+                  {normalizedGears.map((gear) => {
                     const isCategoryActive = activeCategory?.id === gear.id;
                     const defaultItem = getDefaultActiveItem(gear);
 
@@ -282,13 +282,13 @@ export function GearsSection({
                           });
                         }}
                         onMouseLeave={() => setHoveredTarget(null)}
-                        className={`rounded-[var(--radius-md)] border px-3.5 py-3 transition-colors duration-200 sm:px-4 sm:py-3.5 ${
+                        className={`rounded-[var(--radius-md)] border px-3 py-2 transition-colors duration-200 sm:px-3.5 sm:py-2.5 ${
                           isCategoryActive
                             ? 'border-border-strong/85 bg-surface/70'
                             : 'border-transparent hover:border-border-strong/80 hover:bg-surface/65'
                         }`}
                       >
-                        <div className="relative z-10 space-y-2.5">
+                        <div className="relative z-10 space-y-1.5">
                           <button
                             type="button"
                             onMouseEnter={() =>
@@ -304,20 +304,10 @@ export function GearsSection({
                               })
                             }
                             aria-pressed={isCategoryActive}
-                            className="group flex w-full items-center gap-4 text-left sm:gap-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                            className="group flex w-full items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                           >
-                            <span
-                              className={`shrink-0 font-serif text-base italic tabular-nums transition-colors duration-200 ${
-                                isCategoryActive
-                                  ? 'text-accent'
-                                  : 'text-accent-ink group-hover:text-accent'
-                              }`}
-                            >
-                              {String(idx + 1).padStart(2, '0')}
-                            </span>
-
                             <div className="min-w-0 flex-1">
-                              <h3 className="font-serif text-xl font-normal text-ink sm:text-2xl">
+                              <h3 className="font-serif text-[17px] font-normal text-ink sm:text-lg">
                                 {gear.title}
                               </h3>
                             </div>
@@ -330,7 +320,7 @@ export function GearsSection({
                           </button>
 
                           {gear.items.length > 0 ? (
-                            <div className="flex flex-wrap gap-2 pl-8 sm:pl-10">
+                            <div className="flex flex-wrap gap-1.5">
                               {gear.items.map((item) => {
                                 const isItemActive = activeItem?.id === item.id;
                                 return (
@@ -350,7 +340,7 @@ export function GearsSection({
                                       })
                                     }
                                     aria-pressed={isItemActive}
-                                    className={`inline-flex min-h-8 items-center rounded-full border px-3 py-1 text-xs font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                                    className={`inline-flex min-h-7 items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors duration-200 sm:text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                                       isItemActive
                                         ? 'border-primary/60 bg-primary-soft text-primary-ink'
                                         : 'border-border bg-canvas/55 text-ink-muted hover:border-border-strong hover:text-ink'

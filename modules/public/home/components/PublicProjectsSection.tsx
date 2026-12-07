@@ -46,9 +46,9 @@ export function PublicProjectsSection({
 
       <LookbookHeader brandName={brandName} sectionTitle="Proyek Pilihan" />
 
-      <div className="relative z-10 mx-auto w-full max-w-6xl flex-1 space-y-8 px-6 pt-3 pb-20 sm:space-y-10 sm:px-12 sm:py-8 md:pb-12 lg:px-16">
+      <div className="relative z-10 mx-auto w-full max-w-6xl flex-1 space-y-6 px-5 pt-2 pb-24 sm:space-y-7 sm:px-10 sm:py-5 md:pb-10 lg:px-14">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-          <h2 className="font-serif text-[clamp(2.3rem,5vw,4.35rem)] leading-[0.98] font-normal tracking-[-0.025em] text-ink book-title-reveal">
+          <h2 className="font-serif text-[clamp(1.9rem,3.8vw,3.25rem)] leading-[0.98] font-normal tracking-[-0.025em] text-ink book-title-reveal">
             Proyek <span className="italic text-primary-ink">Pilihan</span>
           </h2>
 
@@ -65,7 +65,7 @@ export function PublicProjectsSection({
         ) : projects.length === 0 ? (
           <SectionEmptyState message="Daftar proyek publik belum tersedia saat ini." />
         ) : (
-          <ul className="grid grid-cols-1 gap-x-8 gap-y-8 md:grid-cols-2 book-reveal book-reveal-delay-1">
+          <ul className="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2 book-reveal book-reveal-delay-1">
             {projects.map((project, idx) => {
               const formattedDate = formatIndonesianDate(project.event_date);
 
@@ -73,7 +73,7 @@ export function PublicProjectsSection({
                 <SpotlightCard
                   as="li"
                   key={project.id}
-                  className="group space-y-3.5 rounded-[var(--radius-md)] border border-transparent p-3 transition-colors hover:border-border-strong/75 hover:bg-surface/45 md:even:mt-10"
+                  className="group space-y-2.5 rounded-[var(--radius-md)] border border-transparent p-2.5 transition-colors hover:border-border-strong/75 hover:bg-surface/45"
                 >
                   <TiltMediaFrame
                     showCorners
@@ -153,7 +153,7 @@ export function PublicProjectsSection({
 
         <SpotlightCard
           as="div"
-          className="rounded-[var(--radius-md)] border border-border-strong bg-surface/40 p-5 sm:p-6 book-reveal book-reveal-delay-2"
+          className="rounded-[var(--radius-md)] border border-border-strong bg-surface/40 p-4 sm:p-5 book-reveal book-reveal-delay-2"
         >
           <aside
             aria-label="Akses portfolio lengkap"
