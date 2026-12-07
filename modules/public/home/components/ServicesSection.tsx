@@ -32,7 +32,7 @@ export function ServicesSection({
 
       <LookbookHeader brandName={brandName} sectionTitle="Layanan" />
 
-      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-5 pt-1 pb-24 sm:px-10 sm:py-4 md:pb-8 lg:px-14">
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-start px-5 pt-3 pb-24 sm:px-10 sm:pt-8 sm:pb-10 md:pb-8 lg:px-14 lg:pt-[6dvh]">
         {isLoading ? (
           <SectionLoadingSkeleton variant="split" />
         ) : errorMessage ? (
@@ -40,11 +40,11 @@ export function ServicesSection({
             <SectionErrorNotice message={errorMessage} onRetry={onRetry} />
           </div>
         ) : (
-          <div className="grid w-full grid-cols-1 items-center gap-6 sm:gap-7 lg:grid-cols-12 lg:gap-12">
+          <div className="grid w-full grid-cols-1 items-start gap-6 sm:gap-7 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-5 book-reveal-scale book-reveal-delay-1">
               <TiltMediaFrame
                 showCorners
-                className="relative aspect-[16/9] w-full overflow-hidden rounded-[2px] bg-canvas sm:aspect-[21/9] lg:aspect-auto lg:h-[74dvh]"
+                className="relative aspect-[16/9] w-full overflow-hidden rounded-[2px] bg-canvas sm:aspect-[21/9] lg:aspect-auto lg:h-[68dvh]"
               >
                 <SkeletonImage
                   src="/images/editorial-services.webp"
@@ -75,20 +75,20 @@ export function ServicesSection({
               {services.length === 0 ? (
                 <SectionEmptyState message="Daftar layanan belum tersedia saat ini." />
               ) : (
-                <ul className="grid grid-cols-1 gap-x-7 gap-y-4 sm:grid-cols-2 book-reveal book-reveal-delay-1">
+                <ul className="pbc-dim-list grid grid-cols-1 gap-x-7 gap-y-4 sm:grid-cols-2 book-reveal book-reveal-delay-1">
                   {services.map((service) => (
                     <li
                       key={service.id}
-                      className="group relative border-t border-border/80 pt-3 transition-colors duration-300 hover:border-accent"
+                      className="pbc-sweep-item border-t border-border/80 pt-3"
                     >
                       <span
                         aria-hidden="true"
-                        className="mb-2 block h-px w-5 bg-accent/70 transition-all duration-300 group-hover:w-10 group-hover:bg-accent"
+                        className="pbc-sweep-tick mb-2 block h-px w-5 bg-accent/70"
                       />
-                      <h3 className="font-serif text-lg leading-snug font-normal tracking-tight text-ink transition-colors duration-200 group-hover:text-primary-ink sm:text-[19px]">
+                      <h3 className="pbc-sweep-title font-serif text-lg leading-snug font-normal tracking-tight text-ink sm:text-[19px]">
                         {service.title}
                       </h3>
-                      <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-ink-muted">
+                      <p className="pbc-sweep-desc mt-1 line-clamp-3 text-xs leading-relaxed text-ink-muted">
                         {service.description ||
                           'Liputan dokumentasi terkurasi sesuai kebutuhan acara Anda.'}
                       </p>

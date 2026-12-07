@@ -32,7 +32,7 @@ export function AdvantagesSection({
 
       <LookbookHeader brandName={brandName} sectionTitle="Keunggulan" />
 
-      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-5 pt-1 pb-24 sm:px-10 sm:py-4 md:pb-8 lg:px-14">
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-start px-5 pt-3 pb-24 sm:px-10 sm:pt-8 sm:pb-10 md:pb-8 lg:px-14 lg:pt-[6dvh]">
         {isLoading ? (
           <SectionLoadingSkeleton variant="cards" rows={4} />
         ) : errorMessage ? (
@@ -73,18 +73,21 @@ export function AdvantagesSection({
             {advantages.length === 0 ? (
               <SectionEmptyState message="Daftar keunggulan belum tersedia saat ini." />
             ) : (
-              <ul className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3 book-reveal book-reveal-delay-1">
+              <ul className="pbc-dim-list grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3 book-reveal book-reveal-delay-1">
                 {advantages.map((item) => (
-                  <li key={item.id} className="group space-y-1.5">
+                  <li
+                    key={item.id}
+                    className="pbc-sweep-item space-y-1.5 border-t border-border/60 pt-3"
+                  >
                     <span
                       aria-hidden="true"
-                      className="mb-2 block h-px w-7 bg-accent/75 transition-all duration-300 group-hover:w-14 group-hover:bg-accent"
+                      className="pbc-sweep-tick mb-2 block h-px w-7 bg-accent/75"
                     />
-                    <h3 className="font-serif text-base leading-snug font-normal tracking-tight text-ink transition-colors duration-200 group-hover:text-primary-ink sm:text-[17px]">
+                    <h3 className="pbc-sweep-title font-serif text-base leading-snug font-normal tracking-tight text-ink sm:text-[17px]">
                       {item.point_text}
                     </h3>
                     {item.description ? (
-                      <p className="line-clamp-3 text-xs leading-relaxed text-ink-muted">
+                      <p className="pbc-sweep-desc line-clamp-3 text-xs leading-relaxed text-ink-muted">
                         {item.description}
                       </p>
                     ) : null}

@@ -83,7 +83,7 @@ export function ProjectImagesGallerySection({
 
       <LookbookHeader brandName={brandName} sectionTitle="Galeri Foto" />
 
-      <div className="relative z-10 mx-auto w-full max-w-6xl flex-1 space-y-5 px-4 pt-2 pb-24 sm:space-y-6 sm:px-10 sm:py-5 md:pb-10 lg:px-14">
+      <div className="relative z-10 mx-auto w-full max-w-6xl flex-1 space-y-5 px-4 pt-3 pb-24 sm:space-y-6 sm:px-10 sm:pt-8 sm:pb-10 md:pb-10 lg:px-14 lg:pt-[6dvh]">
         <div className="flex flex-col justify-between gap-2.5 border-b border-border pb-3.5 sm:flex-row sm:items-end sm:pb-4">
           <h2 className="font-serif text-[clamp(1.8rem,3.8vw,3.15rem)] leading-[1.02] font-normal tracking-[-0.025em] text-ink book-title-reveal">
             Galeri <span className="italic text-primary-ink">{project.title}</span>
@@ -97,7 +97,7 @@ export function ProjectImagesGallerySection({
         {images.length === 0 ? (
           <SectionEmptyState message="Belum ada foto galeri yang tersedia untuk proyek ini." />
         ) : (
-          <div className="columns-2 gap-2.5 space-y-2.5 sm:columns-3 sm:gap-3.5 sm:space-y-3.5 lg:columns-4 lg:gap-4 lg:space-y-4 book-reveal book-reveal-delay-1">
+          <div className="pbc-dim-list columns-2 gap-2.5 space-y-2.5 sm:columns-3 sm:gap-3.5 sm:space-y-3.5 lg:columns-4 lg:gap-4 lg:space-y-4 book-reveal book-reveal-delay-1">
             {images.map((item, idx) => (
               <figure key={item.id} className="break-inside-avoid space-y-1.5">
                 <TiltMediaFrame

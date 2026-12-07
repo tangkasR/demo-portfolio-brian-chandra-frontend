@@ -139,7 +139,7 @@ export function OpeningScreen({
                   event.currentTarget.blur();
                   onEnter();
                 }}
-                className="group inline-flex min-h-11 items-center justify-center gap-2.5 rounded-[2px] border border-primary/80 bg-primary px-7 py-3 text-sm font-medium tracking-wide text-primary-foreground transition-[background-color,transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-accent/60 hover:bg-primary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="pbc-btn-sheen group inline-flex min-h-11 items-center justify-center gap-2.5 rounded-[2px] border border-primary/80 bg-primary px-7 py-3 text-sm font-medium tracking-wide text-primary-foreground transition-[background-color,transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-accent/60 hover:bg-primary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <span>{ctaLabel}</span>
                 <ArrowUpRight

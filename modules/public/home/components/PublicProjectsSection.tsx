@@ -46,7 +46,7 @@ export function PublicProjectsSection({
 
       <LookbookHeader brandName={brandName} sectionTitle="Proyek Pilihan" />
 
-      <div className="relative z-10 mx-auto w-full max-w-6xl flex-1 space-y-6 px-5 pt-2 pb-24 sm:space-y-7 sm:px-10 sm:py-5 md:pb-10 lg:px-14">
+      <div className="relative z-10 mx-auto w-full max-w-6xl flex-1 space-y-6 px-5 pt-3 pb-24 sm:space-y-7 sm:px-10 sm:pt-8 sm:pb-10 md:pb-10 lg:px-14 lg:pt-[6dvh]">
         <div className="flex flex-col justify-between gap-4 border-b border-border/75 pb-4 lg:flex-row lg:items-end">
           <h2 className="font-serif text-[clamp(2rem,3.8vw,3.35rem)] leading-[0.98] font-normal tracking-[-0.025em] text-ink book-title-reveal">
             Proyek <span className="italic text-primary-ink">Pilihan</span>
@@ -65,14 +65,14 @@ export function PublicProjectsSection({
         ) : projects.length === 0 ? (
           <SectionEmptyState message="Daftar proyek publik belum tersedia saat ini." />
         ) : (
-          <ul className="grid grid-cols-1 gap-x-7 gap-y-6 md:grid-cols-2 book-reveal book-reveal-delay-1">
+          <ul className="pbc-dim-list grid grid-cols-1 gap-x-7 gap-y-6 md:grid-cols-2 book-reveal book-reveal-delay-1">
             {projects.map((project) => {
               const formattedDate = formatIndonesianDate(project.event_date);
 
               return (
                 <li
                   key={project.id}
-                  className="group space-y-3 border-b border-border/70 pb-3.5"
+                  className="pbc-sweep-item group space-y-3 border-b border-border/70 pb-3.5"
                 >
                   <TiltMediaFrame
                     showCorners
@@ -105,7 +105,7 @@ export function PublicProjectsSection({
 
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <h3 className="font-serif text-xl font-normal tracking-tight text-ink transition-colors duration-200 group-hover:text-primary-ink sm:text-2xl">
+                      <h3 className="pbc-sweep-title font-serif text-xl font-normal tracking-tight text-ink sm:text-2xl">
                         {project.title}
                       </h3>
 
@@ -134,7 +134,7 @@ export function PublicProjectsSection({
                     </div>
 
                     {project.description ? (
-                      <p className="line-clamp-2 max-w-[58ch] text-xs leading-relaxed text-ink-muted sm:text-sm">
+                      <p className="pbc-sweep-desc line-clamp-2 max-w-[58ch] text-xs leading-relaxed text-ink-muted sm:text-sm">
                         {project.description}
                       </p>
                     ) : null}
@@ -170,7 +170,7 @@ export function PublicProjectsSection({
                 target="_blank"
                 rel="noopener noreferrer"
                 data-cursor="interactive"
-                className="group inline-flex min-h-10 items-center gap-2 rounded-[2px] bg-primary px-5 py-2.5 text-xs font-medium text-primary-foreground transition-[background-color,transform] duration-150 hover:-translate-y-0.5 hover:bg-primary-hover active:scale-[0.98] sm:text-sm"
+                className="pbc-btn-sheen group inline-flex min-h-10 items-center gap-2 rounded-[2px] bg-primary px-5 py-2.5 text-xs font-medium text-primary-foreground transition-[background-color,transform] duration-150 hover:-translate-y-0.5 hover:bg-primary-hover active:scale-[0.98] sm:text-sm"
               >
                 <MessageCircle className="h-4 w-4" aria-hidden="true" />
                 <span>Minta Akses via WhatsApp</span>
@@ -185,10 +185,10 @@ export function PublicProjectsSection({
               <a
                 href={`mailto:${profile.email}?subject=${encodeURIComponent('Permintaan Akses Portfolio Lengkap')}`}
                 data-cursor="interactive"
-                className="inline-flex min-h-10 items-center gap-2 border-b border-border-strong pb-0.5 text-xs font-medium text-ink transition-colors duration-150 hover:border-primary hover:text-primary-ink sm:text-sm"
+                className="pbc-link-host inline-flex min-h-10 items-center gap-2 text-xs font-medium text-ink sm:text-sm"
               >
                 <Mail className="h-3.5 w-3.5 text-accent-ink" aria-hidden="true" />
-                <span>Kirim Email</span>
+                <span className="pbc-link-sweep">Kirim Email</span>
               </a>
             ) : null}
 
@@ -198,9 +198,9 @@ export function PublicProjectsSection({
                 target="_blank"
                 rel="noopener noreferrer"
                 data-cursor="interactive"
-                className="inline-flex min-h-10 items-center text-xs font-medium text-ink-muted underline decoration-border-strong underline-offset-4 transition-colors hover:text-primary-ink sm:text-sm"
+                className="pbc-link-host inline-flex min-h-10 items-center text-xs font-medium text-ink-muted sm:text-sm"
               >
-                Instagram
+                <span className="pbc-link-sweep">Instagram</span>
               </a>
             ) : null}
           </div>

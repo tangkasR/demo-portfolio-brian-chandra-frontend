@@ -25,8 +25,8 @@ export function ProjectDetailVideoSection({
 
       <LookbookHeader brandName={brandName} sectionTitle="Detail & Video" />
 
-      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-5 pt-2 pb-24 sm:px-10 sm:py-5 md:pb-8 lg:px-14">
-        <div className="grid w-full grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-12">
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-start px-5 pt-3 pb-24 sm:px-10 sm:pt-8 sm:pb-10 md:pb-8 lg:px-14 lg:pt-[6dvh]">
+        <div className="grid w-full grid-cols-1 items-start gap-7 lg:grid-cols-12 lg:gap-12">
           <div className="order-2 space-y-4 lg:order-1 lg:col-span-4">
             <h2 className="font-serif text-[clamp(2rem,4vw,3.4rem)] leading-[0.98] font-normal tracking-[-0.025em] text-ink book-title-reveal">
               {project.title}

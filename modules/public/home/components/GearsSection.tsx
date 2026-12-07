@@ -137,7 +137,7 @@ export function GearsSection({
 
       <LookbookHeader brandName={brandName} sectionTitle="Perangkat" />
 
-      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-5 pt-1 pb-24 sm:px-10 sm:py-4 md:pb-8 lg:px-14">
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-start px-5 pt-3 pb-24 sm:px-10 sm:pt-8 sm:pb-10 md:pb-8 lg:px-14 lg:pt-[6dvh]">
         {isLoading ? (
           <SectionLoadingSkeleton variant="split" />
         ) : errorMessage ? (
@@ -145,11 +145,11 @@ export function GearsSection({
             <SectionErrorNotice message={errorMessage} onRetry={onRetry} />
           </div>
         ) : (
-          <div className="grid w-full grid-cols-1 items-center gap-6 sm:gap-7 lg:grid-cols-12 lg:gap-12">
+          <div className="grid w-full grid-cols-1 items-start gap-6 sm:gap-7 lg:grid-cols-12 lg:gap-12">
             <div className="space-y-4 lg:col-span-5 book-reveal-scale">
               <TiltMediaFrame
                 showCorners={false}
-                className="relative mx-auto aspect-[1.25] w-full max-w-[250px] sm:max-w-[300px] lg:mx-0 lg:max-w-[400px]"
+                className="relative aspect-[1.25] w-full max-w-[230px] sm:max-w-[290px] lg:max-w-[380px]"
               >
                 <svg width="0" height="0" className="absolute" aria-hidden="true">
                   <defs>
@@ -203,9 +203,9 @@ export function GearsSection({
               {activeCategory ? (
                 <div
                   key={`${activeCategory.id}-${activeItem?.id ?? 'cat'}`}
-                  className="mx-auto max-w-sm space-y-1 border-t border-border/75 pt-3 text-center lg:mx-0 lg:text-left animate-fade-in"
+                  className="max-w-sm space-y-1 border-t border-border/75 pt-3 text-left animate-fade-in"
                 >
-                  <div className="flex items-center justify-center gap-2 lg:justify-start">
+                  <div className="flex items-center justify-start gap-2">
                     <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-accent-ink">
                       {activeCategory.title}
                     </p>
@@ -226,7 +226,7 @@ export function GearsSection({
                   </p>
                 </div>
               ) : (
-                <div className="mx-auto max-w-sm space-y-1 border-t border-border/75 pt-3 text-center lg:mx-0 lg:text-left">
+                <div className="max-w-sm space-y-1 border-t border-border/75 pt-3 text-left">
                   <p className="text-xs leading-snug text-ink-muted">
                     Perlengkapan optik dan kamera full-frame presisi untuk
                     menjaga ketajaman serta rentang dinamis di segala kondisi
@@ -260,7 +260,7 @@ export function GearsSection({
                 <ul
                   ref={listRef}
                   onMouseLeave={() => setHoveredTarget(null)}
-                  className="divide-y divide-border/75 border-t border-b border-border/75 book-reveal book-reveal-delay-1 lg:max-h-[58dvh] lg:overflow-y-auto lg:pr-1"
+                  className="pbc-dim-list divide-y divide-border/75 border-t border-b border-border/75 book-reveal book-reveal-delay-1 lg:max-h-[58dvh] lg:overflow-y-auto lg:pr-1"
                 >
                   {normalizedGears.map((gear) => {
                     const isCategoryActive = activeCategory?.id === gear.id;
@@ -306,7 +306,7 @@ export function GearsSection({
                             className="group flex w-full items-baseline justify-between gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                           >
                             <h3
-                              className={`font-serif text-[18px] font-normal transition-colors duration-200 sm:text-xl ${
+                              className={`pbc-sweep-title font-serif text-[18px] font-normal sm:text-xl group-hover:translate-x-1.5 ${
                                 isCategoryActive
                                   ? 'text-primary-ink'
                                   : 'text-ink group-hover:text-primary-ink'

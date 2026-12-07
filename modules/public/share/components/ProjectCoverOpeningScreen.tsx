@@ -124,7 +124,7 @@ export function ProjectCoverOpeningScreen({
             <button
               type="button"
               onClick={onOpenProject}
-              className="inline-flex min-h-11 items-center justify-center rounded-[2px] border border-primary/80 bg-primary px-7 py-3 text-sm font-medium tracking-wide text-primary-foreground transition-[background-color,border-color,transform] duration-150 hover:border-[#d4b483]/60 hover:bg-primary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b483]"
+              className="pbc-btn-sheen inline-flex min-h-11 items-center justify-center rounded-[2px] border border-primary/80 bg-primary px-7 py-3 text-sm font-medium tracking-wide text-primary-foreground transition-[background-color,border-color,transform] duration-150 hover:border-[#d4b483]/60 hover:bg-primary-hover active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b483]"
             >
               Buka Project
             </button>

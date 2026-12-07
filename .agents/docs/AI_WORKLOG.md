@@ -737,3 +737,15 @@ Format tiap entri baru:
   - Audit statis: `STYLE_HITS=0`, seluruh 9 aset `public/images/` aktif terpakai.
   - `npm run lint` dan `npx tsc --noEmit` lulus (exit code 0, tanpa warning/error).
   - `npm run build` lulus penuh di Turbopack (exit code 0, seluruh 15 rute terkompilasi bersih).
+
+
+
+## [Interaction & Top-Aligned Layout Polish] - Interaksi Hover Elegan & Konten Section Mulai dari Atas
+- **Tanggal & Waktu:** 2026-12-07 23:58 WIB
+- **Ringkasan Perubahan:** Konten tiap section publik `/` dan `/portfolio/[token]` kini dimulai dari atas (di bawah header) dengan jarak proporsional (`pt-3 sm:pt-8 lg:pt-[6dvh]`, grid `items-start`) alih-alih diposisikan di tengah vertikal. Menambahkan sistem interaksi hover sederhana namun elegan di `app/globals.css` (hanya aktif di perangkat `hover: hover` & `pointer: fine`, mengikuti `prefers-reduced-motion`):
+  - `.pbc-sweep-item` + `.pbc-sweep-title` / `.pbc-sweep-desc` / `.pbc-sweep-tick`: garis Warm Champagne menyapu dari kiri ke kanan di atas item, judul bergeser halus 6px & berubah warna, tick aksen memanjang, deskripsi menjadi lebih kontras.
+  - `.pbc-dim-list`: saat satu item di-hover, item lain meredup (`opacity 0.42`) via `:has(> :hover)` sehingga fokus jatuh ke item aktif (Layanan, Pendekatan, Perangkat, Alur Kerja, Proyek, Galeri).
+  - `.pbc-btn-sheen`: kilau cahaya tipis menyapu tombol utama (Buka Portfolio, WhatsApp, Buka Project).
+  - `.pbc-link-host` + `.pbc-link-sweep`: garis bawah tautan email/sosial terisi dari kiri saat hover/fokus.
+- **File Diubah:** `app/globals.css`, `components/OpeningScreen.tsx`, `modules/public/home/components/{PersonalInfoSection,ServicesSection,AdvantagesSection,GearsSection,WorkflowsSection,PublicProjectsSection,ClosingThankYouSection}.tsx`, `modules/public/share/components/{ProjectCoverOpeningScreen,ProjectDetailVideoSection,ProjectImagesGallerySection}.tsx`, `.agents/docs/AI_WORKLOG.md`.
+- **Verifikasi:** `STYLE_HITS=0`, `npm run lint`, `npx tsc --noEmit`, dan `npm run build` lulus.

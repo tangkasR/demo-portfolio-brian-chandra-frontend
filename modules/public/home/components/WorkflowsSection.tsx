@@ -32,8 +32,8 @@ function StepAnnotation({
   return (
     <div className={align === 'center' ? 'text-center' : 'text-left'}>
       <h3
-        className={`font-serif text-base font-normal tracking-tight transition-colors duration-200 sm:text-lg ${
-          isHighlighted ? 'text-primary-ink' : 'text-ink'
+        className={`font-serif text-base font-normal tracking-tight transition-[color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:text-lg ${
+          isHighlighted ? '-translate-y-0.5 text-primary-ink' : 'text-ink'
         }`}
       >
         {step.title}
@@ -62,7 +62,7 @@ export function WorkflowsSection({
 
       <LookbookHeader brandName={brandName} sectionTitle="Alur Kerja" />
 
-      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-5 pt-1 pb-24 sm:px-10 sm:py-4 md:pb-8 lg:px-14">
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-start px-5 pt-3 pb-24 sm:px-10 sm:pt-8 sm:pb-10 md:pb-8 lg:px-14 lg:pt-[6dvh]">
         {isLoading ? (
           <SectionLoadingSkeleton variant="timeline" rows={4} />
         ) : errorMessage ? (
@@ -114,7 +114,7 @@ export function WorkflowsSection({
 
                   <ol
                     aria-label="Tahapan alur kerja fotografi"
-                    className="flex w-full items-stretch"
+                    className="pbc-dim-list flex w-full items-stretch"
                   >
                     {workflows.map((step, idx) => {
                       const isFirst = idx === 0;
@@ -218,7 +218,10 @@ export function WorkflowsSection({
                     />
                   </div>
 
-                  <ol aria-label="Tahapan alur kerja fotografi" className="w-full">
+                  <ol
+                    aria-label="Tahapan alur kerja fotografi"
+                    className="pbc-dim-list w-full"
+                  >
                     {workflows.map((step, idx) => {
                       const isLast = idx === workflows.length - 1;
                       const isHighlighted = hoveredStepId === step.id;

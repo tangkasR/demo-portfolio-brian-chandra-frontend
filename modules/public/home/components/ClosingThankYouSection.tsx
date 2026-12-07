@@ -56,12 +56,12 @@ export function ClosingThankYouSection({
 
       <LookbookHeader brandName={brandName} sectionTitle="Penutup" />
 
-      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-center px-5 pt-1 pb-24 sm:px-10 sm:py-5 md:pb-8 lg:px-14">
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-start px-5 pt-3 pb-24 sm:px-10 sm:pt-8 sm:pb-10 md:pb-8 lg:px-14 lg:pt-[6dvh]">
         {isLoading ? (
           <SectionLoadingSkeleton variant="split" />
         ) : (
-          <div className="grid w-full grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-12">
-            <div className="order-2 space-y-4 sm:space-y-5 lg:order-1 lg:col-span-7">
+          <div className="grid w-full grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-12">
+            <div className="order-2 space-y-4 sm:space-y-5 lg:order-1 lg:col-span-7 lg:pt-[4dvh]">
               <h2 className="font-serif text-[clamp(3rem,7.8vw,6.8rem)] leading-[0.86] font-normal tracking-[-0.03em] text-ink book-title-reveal">
                 Terima{' '}
                 <span className="italic text-primary-ink">Kasih.</span>
@@ -91,7 +91,7 @@ export function ClosingThankYouSection({
                       target="_blank"
                       rel="noopener noreferrer"
                       data-cursor="interactive"
-                      className="group inline-flex min-h-10 items-center gap-2 rounded-[2px] bg-primary px-5 py-2.5 text-xs font-medium text-primary-foreground transition-[background-color,transform] duration-200 hover:-translate-y-0.5 hover:bg-primary-hover active:scale-[0.98] sm:text-sm"
+                      className="pbc-btn-sheen group inline-flex min-h-10 items-center gap-2 rounded-[2px] bg-primary px-5 py-2.5 text-xs font-medium text-primary-foreground transition-[background-color,transform] duration-200 hover:-translate-y-0.5 hover:bg-primary-hover active:scale-[0.98] sm:text-sm"
                     >
                       <MessageCircle className="h-4 w-4" aria-hidden="true" />
                       <span>
@@ -112,13 +112,13 @@ export function ClosingThankYouSection({
                           : 'Permintaan Akses Portfolio Lengkap',
                       )}`}
                       data-cursor="interactive"
-                      className="inline-flex min-h-10 items-center gap-2 border-b border-border-strong pb-0.5 text-xs font-medium text-ink transition-colors duration-200 hover:border-primary hover:text-primary-ink sm:text-sm"
+                      className="pbc-link-host inline-flex min-h-10 items-center gap-2 text-xs font-medium text-ink sm:text-sm"
                     >
                       <Mail
                         className="h-3.5 w-3.5 text-accent-ink"
                         aria-hidden="true"
                       />
-                      <span>Kirim Email</span>
+                      <span className="pbc-link-sweep">Kirim Email</span>
                     </a>
                   ) : null}
 
@@ -155,9 +155,9 @@ export function ClosingThankYouSection({
                           target="_blank"
                           rel="noopener noreferrer"
                           data-cursor="interactive"
-                          className="inline-flex min-h-8 items-center underline decoration-border-strong/70 underline-offset-4 transition-colors hover:text-primary-ink hover:decoration-primary-ink"
+                          className="pbc-link-host inline-flex min-h-8 items-center"
                         >
-                          {social.label}
+                          <span className="pbc-link-sweep">{social.label}</span>
                         </a>
                       </span>
                     ))}
@@ -166,7 +166,7 @@ export function ClosingThankYouSection({
               </div>
             </div>
 
-            <figure className="order-1 flex flex-col items-center lg:order-2 lg:col-span-5 lg:items-end book-reveal-scale book-reveal-delay-1">
+            <figure className="order-1 flex flex-col items-start lg:order-2 lg:col-span-5 lg:items-end book-reveal-scale book-reveal-delay-1">
               <div className="w-fit space-y-2.5 bg-surface-subtle/35 p-2 sm:p-3">
                 <TiltMediaFrame
                   showCorners
