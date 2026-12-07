@@ -513,7 +513,7 @@ function ProjectFormBody({
               ? needsVideoCompression(videoFile)
                 ? `Terpilih: ${videoFile.name} (${formatFileSize(videoFile.size)}) — melebihi 5 MB, akan dikompresi otomatis ke MP4 <= 5 MB saat disimpan.`
                 : `Terpilih: ${videoFile.name} (${formatFileSize(videoFile.size)}) — siap diunggah langsung via presigned URL.`
-              : 'Mendukung MP4, WebM, MOV hingga 80 MB. Video > 5 MB otomatis dikompresi di browser sebelum diunggah.'}
+              : 'Mendukung MP4, WebM, MOV hingga 500 MB. Video > 5 MB otomatis dikompresi di browser menjadi <= 5 MB (file besar > 100 MB membutuhkan waktu proses lebih lama).'}
           </p>
           {videoError ? <p className={errorCls}>{videoError}</p> : null}
         </div>

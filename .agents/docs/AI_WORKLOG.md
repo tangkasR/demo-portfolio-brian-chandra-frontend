@@ -686,3 +686,14 @@ Format tiap entri baru:
   - `modules/dashboard/projects/components/{ProjectFormModal.tsx,ProjectGalleryModal.tsx}` & `pages/ProjectsPage.tsx` (diperbarui — UI progres + `<progress>` & tombol `"Batalkan Proses"`, tombol `"Batalkan Pilihan"` cover/video, `<source type=...>`, live `editingProjectId` anti-URL basi, filter `Semua`/`Publik`/`Draf`/`Pilihan` & pagination, dirty-state & tombol pindah urutan cepat Naik/Turun pada galeri)
   - `.agents/docs/ARCHITECTURE.md`, `.agents/docs/AI_WORKLOG.md` (diperbarui)
 - **Verifikasi:** `STYLE_HITS=0`, `npm run lint`, `npx tsc --noEmit`, dan `npm run build` seluruhnya lulus (exit code 0, semua 15 rute terkompilasi bersih).
+
+
+## [Video Compressor 500 MB & WORKERFS] - Peningkatan Batas Upload Video ke 500 MB dengan Pembacaan Zero-Copy `WORKERFS`
+- **Tanggal & Waktu:** 2026-12-07 22:17 WIB
+- **Ringkasan Perubahan:** Menaikkan batas maksimal input video mentah sebelum kompresi otomatis dari 80 MB menjadi **500 MB**, dan menambahkan dukungan *zero-copy mount* (`WORKERFS`) pada Web Worker FFmpeg agar berkas video besar hingga 500 MB dapat dibaca bertahap oleh WASM tanpa menyalin seluruh file ke RAM `MEMFS`.
+- **File Diubah:**
+  - `utils/media-processor.ts` (`MAX_RAW_VIDEO_INPUT_BYTES` dinaikkan ke `500 * 1024 * 1024` & pesan validasi diperbarui ke 500 MB)
+  - `utils/video-compressor.ts` (menambahkan perintah `MOUNT_FILE` & `UNMOUNT_DIR` berbasis `core.FS.filesystems.WORKERFS` dengan fallback otomatis ke `MEMFS`)
+  - `modules/dashboard/projects/components/ProjectFormModal.tsx` (memperbarui teks bantuan ke batas 500 MB)
+  - `.agents/docs/ARCHITECTURE.md`, `.agents/docs/AI_WORKLOG.md` (diperbarui)
+- **Verifikasi:** `STYLE_HITS=0`, `npm run lint`, `npx tsc --noEmit`, dan `npm run build` lulus (exit code 0, seluruh 15 rute terkompilasi bersih).

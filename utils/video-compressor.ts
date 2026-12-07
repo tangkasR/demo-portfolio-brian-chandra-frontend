@@ -52,6 +52,38 @@ self.onmessage = async (event) => {
       result = true;
     } else if (!core) {
       throw new Error('Mesin kompresor video belum siap.');
+    } else if (type === 'MOUNT_FILE') {
+      const workerFs = core.FS && core.FS.filesystems ? core.FS.filesystems.WORKERFS : null;
+      if (!workerFs) {
+        result = { mounted: false, path: null };
+      } else {
+        try {
+          try {
+            core.FS.mkdir(data.mountPoint);
+          } catch {
+            // Abaikan jika direktori sudah ada.
+          }
+          core.FS.mount(workerFs, { files: [data.file] }, data.mountPoint);
+          result = {
+            mounted: true,
+            path: data.mountPoint + '/' + data.file.name,
+          };
+        } catch {
+          result = { mounted: false, path: null };
+        }
+      }
+    } else if (type === 'UNMOUNT_DIR') {
+      try {
+        core.FS.unmount(data.mountPoint);
+      } catch {
+        // Abaikan jika mount point sudah tidak terpasang.
+      }
+      try {
+        core.FS.rmdir(data.mountPoint);
+      } catch {
+        // Abaikan jika direktori sudah terhapus.
+      }
+      result = true;
     } else if (type === 'WRITE_FILE') {
       core.FS.writeFile(data.path, data.bytes);
       result = true;
@@ -83,6 +115,11 @@ self.onmessage = async (event) => {
 `;
 
 interface FfmpegWorkerClient {
+  mountFile: (
+    file: File,
+    mountPoint: string,
+  ) => Promise<{ mounted: boolean; path: string | null }>;
+  unmountDir: (mountPoint: string) => Promise<void>;
   exec: (args: string[]) => Promise<number>;
   writeFile: (path: string, bytes: Uint8Array) => Promise<void>;
   readFile: (path: string) => Promise<Uint8Array>;
@@ -188,6 +225,12 @@ function createWorkerClient(
   };
 
   const client: FfmpegWorkerClient = {
+    mountFile: (file, mountPoint) =>
+      send<{ mounted: boolean; path: string | null }>('MOUNT_FILE', {
+        file,
+        mountPoint,
+      }),
+    unmountDir: (mountPoint) => send<void>('UNMOUNT_DIR', { mountPoint }),
     exec: (args) => send<number>('EXEC', { args }),
     writeFile: (path, bytes) =>
       send<void>('WRITE_FILE', { path, bytes }, [bytes.buffer]),
@@ -309,8 +352,8 @@ function getInputExtension(filename: string): string {
 
 /**
  * Mengompres video > 5 MB di sisi browser menggunakan Web Worker + FFmpeg WASM single-thread
- * agar hasil akhirnya berformat MP4 dan berukuran <= 5.242.880 byte.
- * Video <= 5 MB dikembalikan langsung tanpa pemrosesan ulang.
+ * dengan pembacaan zero-copy WORKERFS agar berkas hingga 500 MB tidak memenuhi RAM WASM,
+ * menghasilkan .mp4 <= 5.242.880 byte. Video <= 5 MB dikembalikan langsung tanpa kompresi ulang.
  */
 export async function compressVideoForUpload(
   file: File,
@@ -333,7 +376,7 @@ export async function compressVideoForUpload(
     throw new ApiError({
       status: 413,
       code: 'RAW_VIDEO_TOO_LARGE',
-      message: `Ukuran video mentah (${formatFileSize(file.size)}) melebihi batas 80 MB.`,
+      message: `Ukuran video mentah (${formatFileSize(file.size)}) melebihi batas maksimal 500 MB.`,
     });
   }
 
@@ -367,9 +410,13 @@ export async function compressVideoForUpload(
   throwIfAborted(options.signal);
 
   const runToken = Date.now().toString(36);
-  const inputName = `in-${runToken}${getInputExtension(file.name)}`;
+  const mountPoint = `/work-${runToken}`;
+  const memInputName = `in-${runToken}${getInputExtension(file.name)}`;
   const outputPass1 = `out1-${runToken}.mp4`;
   const outputPass2 = `out2-${runToken}.mp4`;
+
+  let mountedViaWorkerFs = false;
+  let resolvedInputPath = memInputName;
 
   let currentPhase: 'compressing' | 'retrying' = 'compressing';
   let currentLabel = 'Mengompres video agar muat di bawah 5 MB...';
@@ -391,8 +438,15 @@ export async function compressVideoForUpload(
   options.signal?.addEventListener('abort', handleAbort, { once: true });
 
   try {
-    const rawBytes = new Uint8Array(await file.arrayBuffer());
-    await ffmpeg.writeFile(inputName, rawBytes);
+    const mountResult = await ffmpeg.mountFile(file, mountPoint);
+    if (mountResult.mounted && mountResult.path) {
+      mountedViaWorkerFs = true;
+      resolvedInputPath = mountResult.path;
+    } else {
+      const rawBytes = new Uint8Array(await file.arrayBuffer());
+      await ffmpeg.writeFile(memInputName, rawBytes);
+    }
+
     throwIfAborted(options.signal);
 
     const effectiveDuration = durationSeconds ?? 25;
@@ -406,7 +460,7 @@ export async function compressVideoForUpload(
 
     const pass1Exit = await ffmpeg.exec([
       '-i',
-      inputName,
+      resolvedInputPath,
       '-vf',
       "scale='min(720,iw)':-2",
       '-c:v',
@@ -463,7 +517,7 @@ export async function compressVideoForUpload(
 
       const pass2Exit = await ffmpeg.exec([
         '-i',
-        inputName,
+        resolvedInputPath,
         '-vf',
         "scale='min(480,iw)':-2",
         '-r',
@@ -536,7 +590,21 @@ export async function compressVideoForUpload(
     ffmpeg.setProgressListener(null);
 
     if (cachedClient === ffmpeg) {
-      for (const tempName of [inputName, outputPass1, outputPass2]) {
+      if (mountedViaWorkerFs) {
+        try {
+          await ffmpeg.unmountDir(mountPoint);
+        } catch {
+          // Abaikan error unmount saat cleanup.
+        }
+      } else {
+        try {
+          await ffmpeg.deleteFile(memInputName);
+        } catch {
+          // Abaikan jika file sementara belum dibuat.
+        }
+      }
+
+      for (const tempName of [outputPass1, outputPass2]) {
         try {
           await ffmpeg.deleteFile(tempName);
         } catch {

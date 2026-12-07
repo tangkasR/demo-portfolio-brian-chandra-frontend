@@ -9,8 +9,8 @@ import {
 
 export const MAX_VIDEO_BYTES = 5_242_880; // 5 MB batas akhir yang diterima backend
 
-/** Batas maksimum berkas video mentah sebelum kompresi otomatis di browser (80 MB). */
-export const MAX_RAW_VIDEO_INPUT_BYTES = 80 * 1024 * 1024;
+/** Batas maksimum berkas video mentah sebelum kompresi otomatis di browser (500 MB). */
+export const MAX_RAW_VIDEO_INPUT_BYTES = 500 * 1024 * 1024;
 
 export const ALLOWED_VIDEO_MIME_TYPES = [
   'video/mp4',
@@ -97,7 +97,7 @@ export function needsVideoCompression(file: File | null | undefined): boolean {
 
 /**
  * Memvalidasi video proyek: wajib format MP4/WebM/MOV, tidak kosong,
- * dan maksimal 80 MB sebelum kompresi otomatis (video > 5 MB otomatis dikompresi <= 5 MB).
+ * dan maksimal 500 MB sebelum kompresi otomatis (video > 5 MB otomatis dikompresi <= 5 MB).
  */
 export function validateVideoFile(file: File | null | undefined): string | null {
   if (!file) {
@@ -114,7 +114,7 @@ export function validateVideoFile(file: File | null | undefined): string | null 
   }
 
   if (file.size > MAX_RAW_VIDEO_INPUT_BYTES) {
-    return `Ukuran video mentah (${formatFileSize(file.size)}) melebihi batas aman pemrosesan browser 80 MB. Pangkas durasi atau kecilkan video terlebih dahulu.`;
+    return `Ukuran video mentah (${formatFileSize(file.size)}) melebihi batas maksimal 500 MB. Pilih video yang lebih ringan terlebih dahulu.`;
   }
 
   return null;
