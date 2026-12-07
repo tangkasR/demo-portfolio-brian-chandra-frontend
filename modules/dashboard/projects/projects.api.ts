@@ -1,24 +1,32 @@
 import {
   ApiError,
   apiRequest,
-  fetchAdminWithPublicFallback,
   isApiError,
 } from '@/lib/api-client';
 import {
   adminProjectImagesEnvelopeSchema,
   adminProjectsEnvelopeSchema,
+  adminProjectsPagedEnvelopeSchema,
   adminSingleProjectEnvelopeSchema,
   adminSingleProjectImageEnvelopeSchema,
   type AdminProject,
   type AdminProjectImage,
+  type AdminProjectsPageResult,
   type ProjectFormValues,
   type ProjectImageEditValues,
 } from '@/modules/dashboard/projects/projects.schema';
 import {
+  needsVideoCompression,
   processImageForUpload,
   uploadFileViaPresignedUrl,
   validateVideoFile,
 } from '@/utils/media-processor';
+import { compressVideoForUpload } from '@/utils/video-compressor';
+
+export interface UploadProgressStatus {
+  message: string;
+  percent?: number | null;
+}
 
 export interface SaveProjectInput {
   values: ProjectFormValues;
@@ -27,11 +35,30 @@ export interface SaveProjectInput {
   removeCoverImage?: boolean;
   videoFile?: File | null;
   removeVideo?: boolean;
+  onProgress?: (status: UploadProgressStatus) => void;
+  signal?: AbortSignal;
 }
 
 export interface BatchGalleryUploadResult {
   uploaded: AdminProjectImage[];
   failed: string[];
+}
+
+function throwIfAborted(signal?: AbortSignal) {
+  if (signal?.aborted) {
+    throw new DOMException('Proses unggah dibatalkan oleh pengguna.', 'AbortError');
+  }
+}
+
+function generateClientUuid(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
 }
 
 async function prepareProjectJsonPayload(
@@ -41,41 +68,65 @@ async function prepareProjectJsonPayload(
   const {
     values,
     coverFile,
-    coverWatermark = true,
+    coverWatermark,
     removeCoverImage = false,
     videoFile,
     removeVideo = false,
+    onProgress,
+    signal,
   } = input;
+
+  throwIfAborted(signal);
+
+  const presignProjectId =
+    options.projectId ||
+    (coverFile || videoFile ? generateClientUuid() : undefined);
 
   const trimmedSlug = values.slug.trim();
   const payload: Record<string, unknown> = {
-    slug: trimmedSlug.length > 0 ? trimmedSlug : null,
     title: values.title.trim(),
     description: values.description.trim() || null,
     event_date: values.event_date.trim() || null,
     location: values.location.trim() || null,
-    cover_has_watermark: coverWatermark,
     is_featured: values.is_featured,
     is_published: values.is_published,
     sort_order: values.sort_order,
   };
 
+  if (trimmedSlug.length > 0) {
+    payload.slug = trimmedSlug;
+  } else if (options.mode === 'create') {
+    payload.slug = null;
+  }
+
   if (coverFile) {
+    const applyCoverWatermark = coverWatermark ?? true;
+    onProgress?.({ message: 'Mengoptimalkan foto sampul proyek...', percent: null });
     const processed = await processImageForUpload(coverFile, {
       maxDimension: 1920,
       quality: 0.86,
-      applyWatermark: coverWatermark,
+      applyWatermark: applyCoverWatermark,
     });
+    throwIfAborted(signal);
+
+    onProgress?.({ message: 'Mengunggah foto sampul ke penyimpanan...', percent: null });
     const uploaded = await uploadFileViaPresignedUrl({
       file: processed.file,
       purpose: 'project_cover',
-      projectId: options.projectId,
+      projectId: presignProjectId,
     });
+    throwIfAborted(signal);
+
+    payload.cover_has_watermark = applyCoverWatermark;
     payload.cover_image_object_key = uploaded.objectKey;
     payload.cover_image_width = processed.width;
     payload.cover_image_height = processed.height;
-  } else if (options.mode === 'update' && removeCoverImage) {
-    payload.remove_cover_image = true;
+  } else {
+    if (options.mode === 'create') {
+      payload.cover_has_watermark = coverWatermark ?? true;
+    } else if (removeCoverImage) {
+      payload.remove_cover_image = true;
+    }
   }
 
   if (videoFile) {
@@ -87,11 +138,31 @@ async function prepareProjectJsonPayload(
         message: validationError,
       });
     }
-    const uploaded = await uploadFileViaPresignedUrl({
-      file: videoFile,
-      purpose: 'project_video',
-      projectId: options.projectId,
+
+    let fileForUpload = videoFile;
+    if (needsVideoCompression(videoFile)) {
+      const compressed = await compressVideoForUpload(videoFile, {
+        signal,
+        onProgress: (p) => {
+          onProgress?.({ message: p.message, percent: p.percent });
+        },
+      });
+      fileForUpload = compressed.file;
+    }
+
+    throwIfAborted(signal);
+    onProgress?.({
+      message: 'Mengunggah video highlight ke penyimpanan...',
+      percent: null,
     });
+
+    const uploaded = await uploadFileViaPresignedUrl({
+      file: fileForUpload,
+      purpose: 'project_video',
+      projectId: presignProjectId,
+    });
+    throwIfAborted(signal);
+
     payload.video_object_key = uploaded.objectKey;
     payload.video_size_bytes = uploaded.sizeBytes;
     payload.video_mime_type = uploaded.contentType;
@@ -99,6 +170,7 @@ async function prepareProjectJsonPayload(
     payload.remove_video = true;
   }
 
+  onProgress?.({ message: 'Menyimpan data proyek ke server...', percent: null });
   return payload;
 }
 
@@ -115,14 +187,48 @@ function projectToBaseValues(project: AdminProject): ProjectFormValues {
   };
 }
 
+function normalizeProjectMutationError(error: unknown): never {
+  if (isApiError(error) && error.status === 409) {
+    throw new ApiError({
+      status: 409,
+      code: 'SLUG_CONFLICT',
+      reason: 'validation',
+      message:
+        'Slug URL proyek sudah digunakan proyek lain. Ubah kolom Slug URL lalu coba simpan kembali.',
+    });
+  }
+  throw error;
+}
+
 export async function fetchAdminProjects(
   signal?: AbortSignal,
 ): Promise<AdminProject[]> {
-  return fetchAdminWithPublicFallback({
-    adminPath: '/api/admin/projects',
-    publicPath: '/api/public/projects',
-    schema: adminProjectsEnvelopeSchema,
+  return apiRequest('/api/admin/projects?limit=100', {
+    method: 'GET',
+    auth: true,
+    cache: 'no-store',
     signal,
+    schema: adminProjectsEnvelopeSchema,
+  });
+}
+
+export async function fetchAdminProjectsPage(
+  params: { page?: number; limit?: number; featured?: boolean } = {},
+  signal?: AbortSignal,
+): Promise<AdminProjectsPageResult> {
+  const query = new URLSearchParams();
+  query.set('page', String(params.page ?? 1));
+  query.set('limit', String(params.limit ?? 12));
+  if (params.featured !== undefined) {
+    query.set('featured', String(params.featured));
+  }
+
+  return apiRequest(`/api/admin/projects?${query.toString()}`, {
+    method: 'GET',
+    auth: true,
+    cache: 'no-store',
+    signal,
+    schema: adminProjectsPagedEnvelopeSchema,
   });
 }
 
@@ -143,12 +249,17 @@ export async function createAdminProject(
   input: SaveProjectInput,
 ): Promise<AdminProject> {
   const payload = await prepareProjectJsonPayload(input, { mode: 'create' });
-  return apiRequest('/api/admin/projects', {
-    method: 'POST',
-    body: payload,
-    auth: true,
-    schema: adminSingleProjectEnvelopeSchema,
-  });
+  try {
+    return await apiRequest('/api/admin/projects', {
+      method: 'POST',
+      body: payload,
+      auth: true,
+      signal: input.signal,
+      schema: adminSingleProjectEnvelopeSchema,
+    });
+  } catch (error) {
+    normalizeProjectMutationError(error);
+  }
 }
 
 export async function updateAdminProject(
@@ -158,12 +269,17 @@ export async function updateAdminProject(
     mode: 'update',
     projectId: input.id,
   });
-  return apiRequest(`/api/admin/projects/${encodeURIComponent(input.id)}`, {
-    method: 'PUT',
-    body: payload,
-    auth: true,
-    schema: adminSingleProjectEnvelopeSchema,
-  });
+  try {
+    return await apiRequest(`/api/admin/projects/${encodeURIComponent(input.id)}`, {
+      method: 'PUT',
+      body: payload,
+      auth: true,
+      signal: input.signal,
+      schema: adminSingleProjectEnvelopeSchema,
+    });
+  } catch (error) {
+    normalizeProjectMutationError(error);
+  }
 }
 
 export async function deleteAdminProject(id: string): Promise<void> {
@@ -179,7 +295,6 @@ export async function deleteAdminProjectVideo(
   return updateAdminProject({
     id: project.id,
     values: projectToBaseValues(project),
-    coverWatermark: project.cover_has_watermark,
     removeVideo: true,
   });
 }
@@ -190,7 +305,6 @@ export async function deleteAdminProjectCover(
   return updateAdminProject({
     id: project.id,
     values: projectToBaseValues(project),
-    coverWatermark: project.cover_has_watermark,
     removeCoverImage: true,
   });
 }
@@ -208,7 +322,7 @@ export async function uploadProjectGalleryImagesBatch(input: {
   files: File[];
   applyWatermark: boolean;
   baseSortOrder: number;
-  onProgress?: (current: number, total: number) => void;
+  onProgress?: (statusText: string) => void;
 }): Promise<BatchGalleryUploadResult> {
   const stagedItems: Array<{
     fileName: string;
@@ -223,7 +337,9 @@ export async function uploadProjectGalleryImagesBatch(input: {
 
   for (let idx = 0; idx < input.files.length; idx += 1) {
     const file = input.files[idx];
-    input.onProgress?.(idx + 1, input.files.length);
+    input.onProgress?.(
+      `Mengoptimalkan & mengunggah foto ${idx + 1} dari ${input.files.length}...`,
+    );
 
     try {
       const processed = await processImageForUpload(file, {
@@ -257,6 +373,12 @@ export async function uploadProjectGalleryImagesBatch(input: {
   const uploadedImages: AdminProjectImage[] = [];
   const imagesPath = `/api/admin/projects/${encodeURIComponent(input.projectId)}/images`;
   const CHUNK_SIZE = 20;
+
+  if (stagedItems.length > 0) {
+    input.onProgress?.(
+      `Menyimpan ${stagedItems.length} foto ke galeri proyek...`,
+    );
+  }
 
   for (let offset = 0; offset < stagedItems.length; offset += CHUNK_SIZE) {
     const chunk = stagedItems.slice(offset, offset + CHUNK_SIZE);

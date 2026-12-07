@@ -9,11 +9,11 @@ export type AllowedImageMimeType = (typeof ALLOWED_IMAGE_MIME_TYPES)[number];
 /** Batas keras ukuran gambar yang diterima backend (3 MiB = 3.145.728 byte). */
 export const MAX_IMAGE_BYTES = 3_145_728;
 
-/** Batas maksimum berkas mentah sebelum kompresi otomatis di sisi browser (20 MB). */
-export const MAX_RAW_IMAGE_INPUT_BYTES = 20 * 1024 * 1024;
+/** Batas maksimum berkas gambar mentah sebelum kompresi otomatis di browser (40 MB). */
+export const MAX_RAW_IMAGE_INPUT_BYTES = 40 * 1024 * 1024;
 
 /**
- * Memvalidasi file gambar yang dipilih (JPEG/PNG/WebP, maks 20 MB sebelum optimasi otomatis <= 3 MB).
+ * Memvalidasi file gambar yang dipilih (JPEG/PNG/WebP, maks 40 MB sebelum optimasi otomatis <= 3 MB).
  * Mengembalikan pesan error Bahasa Indonesia atau `null` bila valid.
  */
 export function validateImageFile(file: File | null | undefined): string | null {
@@ -36,7 +36,7 @@ export function validateImageFile(file: File | null | undefined): string | null 
   }
 
   if (file.size > MAX_RAW_IMAGE_INPUT_BYTES) {
-    return 'Ukuran berkas mentah melebihi 20 MB. Pilih gambar yang lebih ringan agar dapat dioptimalkan di bawah batas 3 MB.';
+    return 'Ukuran berkas mentah melebihi batas browser 40 MB. Pilih gambar yang lebih ringan agar dapat dioptimalkan otomatis di bawah 3 MB.';
   }
 
   return null;

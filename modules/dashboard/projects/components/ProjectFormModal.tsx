@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import Image from 'next/image';
-import { Film, Loader2, Trash2 } from 'lucide-react';
+import { Film, Loader2, Trash2, X } from 'lucide-react';
 import { Modal } from '@/components/Modal';
 import { StatusBanner } from '@/components/StatusFeedback';
 import {
@@ -22,7 +22,11 @@ import {
   textareaCls,
 } from '@/utils/form-styles';
 import { validateImageFile } from '@/utils/image-validation';
-import { formatFileSize, validateVideoFile } from '@/utils/media-processor';
+import {
+  formatFileSize,
+  needsVideoCompression,
+  validateVideoFile,
+} from '@/utils/media-processor';
 
 interface ProjectFormModalProps {
   isOpen: boolean;
@@ -32,7 +36,10 @@ interface ProjectFormModalProps {
   isSubmitting: boolean;
   isDeletingCover: boolean;
   isDeletingVideo: boolean;
+  uploadStatus: string | null;
+  compressionPercent: number | null;
   serverError: string | null;
+  onCancelUpload: () => void;
   onDeleteExistingCover: (project: AdminProject) => void;
   onDeleteExistingVideo: (project: AdminProject) => void;
   onSubmitValues: (input: {
@@ -49,8 +56,11 @@ function ProjectFormBody({
   isSubmitting,
   isDeletingCover,
   isDeletingVideo,
+  uploadStatus,
+  compressionPercent,
   serverError,
   onClose,
+  onCancelUpload,
   onDeleteExistingCover,
   onDeleteExistingVideo,
   onSubmitValues,
@@ -183,7 +193,11 @@ function ProjectFormBody({
 
   const activeCoverUrl = coverPreviewUrl || editingItem?.cover_image_url || null;
   const activeVideoUrl = videoPreviewUrl || editingItem?.video_url || null;
+  const activeVideoMime =
+    videoFile?.type || editingItem?.video_mime_type || undefined;
   const mediaBusy = isSubmitting || isDeletingCover || isDeletingVideo;
+  const canToggleCoverWatermark =
+    !editingItem || !editingItem.cover_image_url || Boolean(coverFile);
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-5">
@@ -258,10 +272,18 @@ function ProjectFormBody({
             id="project-event-date"
             type="date"
             value={eventDate}
-            onChange={(e) => setEventDate(e.target.value)}
+            onChange={(e) => {
+              setEventDate(e.target.value);
+              if (errors.event_date) {
+                setErrors((p) => ({ ...p, event_date: undefined }));
+              }
+            }}
             disabled={mediaBusy}
             className={inputCls}
           />
+          {errors.event_date ? (
+            <p className={errorCls}>{errors.event_date}</p>
+          ) : null}
         </div>
 
         <div>
@@ -338,9 +360,23 @@ function ProjectFormBody({
         <div className="space-y-3 rounded-[var(--radius-sm)] border border-border bg-surface-subtle/40 p-4">
           <div className="flex items-center justify-between gap-2">
             <label htmlFor="project-cover-input" className={labelCls}>
-              Sampul Proyek (otomatis &le; 3 MB)
+              Sampul Proyek (auto &le; 3 MB)
             </label>
-            {editingItem?.cover_image_url && !coverFile ? (
+            {coverFile ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setCoverFile(null);
+                  setCoverPreviewUrl(null);
+                  setCoverError(null);
+                }}
+                disabled={mediaBusy}
+                className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink disabled:opacity-50"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Batalkan Pilihan</span>
+              </button>
+            ) : editingItem?.cover_image_url ? (
               <button
                 type="button"
                 onClick={() => onDeleteExistingCover(editingItem)}
@@ -379,16 +415,34 @@ function ProjectFormBody({
             className="block w-full cursor-pointer text-xs text-ink-muted file:mr-3 file:cursor-pointer file:rounded-[var(--radius-sm)] file:border file:border-border-strong file:bg-surface file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink"
           />
 
-          <label className="flex cursor-pointer items-center gap-2 text-xs text-ink-muted">
+          <p className={helperTextCls}>
+            {coverFile
+              ? `Terpilih: ${coverFile.name} (${formatFileSize(coverFile.size)})`
+              : 'Mendukung JPG, PNG, WebP (maks. 40 MB mentah, otomatis dikompresi <= 3 MB).'}
+          </p>
+
+          <label
+            className={`flex items-center gap-2 text-xs ${
+              canToggleCoverWatermark
+                ? 'cursor-pointer text-ink-muted'
+                : 'cursor-not-allowed text-ink-muted/65'
+            }`}
+          >
             <input
               type="checkbox"
               checked={coverWatermark}
               onChange={(e) => setCoverWatermark(e.target.checked)}
-              disabled={mediaBusy}
+              disabled={mediaBusy || !canToggleCoverWatermark}
               className="h-3.5 w-3.5 accent-primary"
             />
             <span>Terapkan watermark halus (&copy; Brian Chandra)</span>
           </label>
+          {!canToggleCoverWatermark ? (
+            <p className={helperTextCls}>
+              Pilih foto sampul baru bila ingin mengubah watermark pada gambar
+              sampul.
+            </p>
+          ) : null}
 
           {coverError ? <p className={errorCls}>{coverError}</p> : null}
         </div>
@@ -396,9 +450,23 @@ function ProjectFormBody({
         <div className="space-y-3 rounded-[var(--radius-sm)] border border-border bg-surface-subtle/40 p-4">
           <div className="flex items-center justify-between gap-2">
             <label htmlFor="project-video-input" className={labelCls}>
-              Video Highlight (maks. 5 MB)
+              Video Highlight (auto &le; 5 MB)
             </label>
-            {editingItem?.video_url && !videoFile ? (
+            {videoFile ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setVideoFile(null);
+                  setVideoPreviewUrl(null);
+                  setVideoError(null);
+                }}
+                disabled={mediaBusy}
+                className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink disabled:opacity-50"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Batalkan Pilihan</span>
+              </button>
+            ) : editingItem?.video_url ? (
               <button
                 type="button"
                 onClick={() => onDeleteExistingVideo(editingItem)}
@@ -420,7 +488,7 @@ function ProjectFormBody({
                 preload="metadata"
                 className="aspect-video w-full object-contain"
               >
-                <source src={activeVideoUrl} />
+                <source src={activeVideoUrl} type={activeVideoMime} />
                 Peramban tidak mendukung pratinjau video ini.
               </video>
             </div>
@@ -442,12 +510,44 @@ function ProjectFormBody({
 
           <p className={helperTextCls}>
             {videoFile
-              ? `Terpilih: ${videoFile.name} (${formatFileSize(videoFile.size)})`
-              : 'Batas keras: maksimal 5 MB (5.242.880 byte), diunggah via presigned URL.'}
+              ? needsVideoCompression(videoFile)
+                ? `Terpilih: ${videoFile.name} (${formatFileSize(videoFile.size)}) — melebihi 5 MB, akan dikompresi otomatis ke MP4 <= 5 MB saat disimpan.`
+                : `Terpilih: ${videoFile.name} (${formatFileSize(videoFile.size)}) — siap diunggah langsung via presigned URL.`
+              : 'Mendukung MP4, WebM, MOV hingga 80 MB. Video > 5 MB otomatis dikompresi di browser sebelum diunggah.'}
           </p>
           {videoError ? <p className={errorCls}>{videoError}</p> : null}
         </div>
       </div>
+
+      {isSubmitting && uploadStatus ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="space-y-2.5 rounded-[var(--radius-sm)] border border-primary/30 bg-primary-soft/45 p-3.5 text-xs text-ink"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 font-medium">
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary-ink" aria-hidden="true" />
+              <span>{uploadStatus}</span>
+            </div>
+            <button
+              type="button"
+              onClick={onCancelUpload}
+              className="shrink-0 rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-muted transition-colors hover:text-ink"
+            >
+              Batalkan Proses
+            </button>
+          </div>
+          {compressionPercent !== null ? (
+            <progress
+              value={compressionPercent}
+              max={100}
+              aria-label="Progres kompresi video"
+              className="h-2 w-full overflow-hidden rounded-full accent-primary"
+            />
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="flex justify-end gap-3 border-t border-border pt-4">
         <button
@@ -466,7 +566,7 @@ function ProjectFormBody({
           {isSubmitting ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              <span>Menyimpan &amp; Mengunggah...</span>
+              <span>Memproses...</span>
             </>
           ) : editingItem ? (
             <span>Simpan Perubahan</span>
@@ -487,7 +587,10 @@ export function ProjectFormModal({
   isSubmitting,
   isDeletingCover,
   isDeletingVideo,
+  uploadStatus,
+  compressionPercent,
   serverError,
+  onCancelUpload,
   onDeleteExistingCover,
   onDeleteExistingVideo,
   onSubmitValues,
@@ -501,7 +604,7 @@ export function ProjectFormModal({
         if (!modalBusy) onClose();
       }}
       title={editingItem ? 'Ubah Proyek & Media Utama' : 'Tambah Proyek Baru'}
-      description="Kelola detail proyek, sampul berwatermark opsional, dan maksimal 1 video highlight (<= 5 MB)."
+      description="Kelola detail proyek, sampul (auto <= 3 MB), dan maksimal 1 video highlight (auto <= 5 MB)."
       size="lg"
       closeOnBackdrop={!modalBusy}
       closeOnEscape={!modalBusy}
@@ -513,8 +616,11 @@ export function ProjectFormModal({
         isSubmitting={isSubmitting}
         isDeletingCover={isDeletingCover}
         isDeletingVideo={isDeletingVideo}
+        uploadStatus={uploadStatus}
+        compressionPercent={compressionPercent}
         serverError={serverError}
         onClose={onClose}
+        onCancelUpload={onCancelUpload}
         onDeleteExistingCover={onDeleteExistingCover}
         onDeleteExistingVideo={onDeleteExistingVideo}
         onSubmitValues={onSubmitValues}

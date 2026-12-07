@@ -673,3 +673,16 @@ Format tiap entri baru:
   - `modules/public/share/share.schema.ts` (memfilter item perangkat aktif dan mengurutkan berdasarkan `sort_order ASC` saat payload `share` menyertakan `gears`)
   - `modules/public/home/components/GearsSection.tsx` (normalisasi kategori/item aktif, `getDefaultActiveItem()` memilih item aktif pertama yang memiliki `image_url`, pemindahan `onMouseEnter`/`onMouseLeave` ke level kartu kategori agar bebas kedipan di celah antar tombol item, indikator urutan item aktif, serta klik luar kartu kembali ke `/images/camera.jpg`)
 - **Verifikasi:** `STYLE_HITS=0`, `npm run lint`, `npx tsc --noEmit`, dan `npm run build` lulus (exit code 0, seluruh 15 rute terkompilasi).
+
+
+## [Auto Video & Image Compressor + Project CMS Audit Fixes] - Kompresi Media Otomatis di Browser & Penyempurnaan Modul Proyek
+- **Tanggal & Waktu:** 2026-12-07 22:10 WIB
+- **Ringkasan Perubahan:** Menambahkan kompresor video otomatis di browser untuk file > 5 MB agar pasti memenuhi batas 5 MB backend (`5_242_880` byte), meningkatkan batas input gambar mentah hingga 40 MB dengan kompresi otomatis `<= 3 MiB`, sekaligus menerapkan seluruh temuan analisa modul Admin Project & Project Images.
+- **File Dibuat / Diubah:**
+  - `utils/video-compressor.ts` (dibuat — Web Worker inline Turbopack-safe dengan `@ffmpeg/core@0.12.6` UMD lazy-loaded hanya saat video `> 5 MB`, 2-pass adaptive bitrate/resolusi ke MP4 `<= 5 MB`, progress tracking, dan `AbortSignal`)
+  - `utils/image-validation.ts` & `utils/media-processor.ts` (diperbarui — batas input gambar mentah 40 MB dengan fallback 960px/quality 0.42 untuk menjaga output `<= 3 MiB`; batas input video mentah 80 MB & helper `needsVideoCompression`)
+  - `modules/dashboard/projects/projects.schema.ts` (diperbarui — validasi `event_date` `YYYY-MM-DD`, tambahan skema & tipe pagination `AdminProjectsPageResult`)
+  - `modules/dashboard/projects/projects.api.ts` & `projects.hooks.ts` (diperbarui — `fetchAdminProjectsPage`, satu UUID presign bersama saat create, omit `slug` kosong pada `PUT`, penguncian `cover_has_watermark` bila sampul tidak diganti, pesan error `409 Conflict` khusus slug, progress bertahap kompresi video & penyimpanan galeri)
+  - `modules/dashboard/projects/components/{ProjectFormModal.tsx,ProjectGalleryModal.tsx}` & `pages/ProjectsPage.tsx` (diperbarui — UI progres + `<progress>` & tombol `"Batalkan Proses"`, tombol `"Batalkan Pilihan"` cover/video, `<source type=...>`, live `editingProjectId` anti-URL basi, filter `Semua`/`Publik`/`Draf`/`Pilihan` & pagination, dirty-state & tombol pindah urutan cepat Naik/Turun pada galeri)
+  - `.agents/docs/ARCHITECTURE.md`, `.agents/docs/AI_WORKLOG.md` (diperbarui)
+- **Verifikasi:** `STYLE_HITS=0`, `npm run lint`, `npx tsc --noEmit`, dan `npm run build` seluruhnya lulus (exit code 0, semua 15 rute terkompilasi bersih).

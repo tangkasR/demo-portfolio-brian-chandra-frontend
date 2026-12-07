@@ -2,7 +2,7 @@
 
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import Image from 'next/image';
-import { Loader2, Save, Trash2, Upload } from 'lucide-react';
+import { ArrowDown, ArrowUp, Loader2, Save, Trash2, Upload } from 'lucide-react';
 import { Modal } from '@/components/Modal';
 import {
   ConfirmDeleteModal,
@@ -34,12 +34,20 @@ import { validateImageFile } from '@/utils/image-validation';
 function GalleryImageCard({
   projectId,
   image,
+  canMoveUp,
+  canMoveDown,
+  isReordering,
+  onMove,
   onSuccess,
   onError,
   onRequestDelete,
 }: {
   projectId: string;
   image: AdminProjectImage;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+  isReordering: boolean;
+  onMove: (direction: 'up' | 'down') => void;
   onSuccess: (msg: string) => void;
   onError: (msg: string) => void;
   onRequestDelete: (image: AdminProjectImage) => void;
@@ -48,6 +56,11 @@ function GalleryImageCard({
   const [caption, setCaption] = useState(image.caption ?? '');
   const [sortOrder, setSortOrder] = useState(String(image.sort_order));
   const [fieldError, setFieldError] = useState<string | null>(null);
+
+  const normalizedSort = Number(sortOrder);
+  const hasChanges =
+    caption.trim() !== (image.caption ?? '').trim() ||
+    (Number.isInteger(normalizedSort) && normalizedSort !== image.sort_order);
 
   const handleSave = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -77,6 +90,8 @@ function GalleryImageCard({
     );
   };
 
+  const busy = updateMutation.isPending || isReordering;
+
   return (
     <div className="flex flex-col justify-between overflow-hidden rounded-[var(--radius-md)] border border-border bg-surface">
       <div className="relative aspect-[4/3] w-full bg-surface-subtle">
@@ -99,6 +114,26 @@ function GalleryImageCard({
             Watermark
           </span>
         ) : null}
+        <div className="absolute top-2 left-2 flex items-center gap-1">
+          <button
+            type="button"
+            disabled={!canMoveUp || busy}
+            onClick={() => onMove('up')}
+            aria-label="Geser foto ke posisi lebih awal"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#0b111e]/75 text-[#f8fafc] transition-opacity hover:bg-[#0b111e] disabled:opacity-35"
+          >
+            <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            disabled={!canMoveDown || busy}
+            onClick={() => onMove('down')}
+            aria-label="Geser foto ke posisi berikutnya"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#0b111e]/75 text-[#f8fafc] transition-opacity hover:bg-[#0b111e] disabled:opacity-35"
+          >
+            <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
       <form onSubmit={handleSave} className="space-y-3 p-3.5 sm:p-4">
@@ -114,7 +149,7 @@ function GalleryImageCard({
             type="text"
             value={caption}
             onChange={(e) => setCaption(e.target.value)}
-            disabled={updateMutation.isPending}
+            disabled={busy}
             placeholder="Keterangan singkat foto..."
             className={`${inputCls} min-h-10 py-2 text-xs`}
           />
@@ -135,14 +170,14 @@ function GalleryImageCard({
               step={1}
               value={sortOrder}
               onChange={(e) => setSortOrder(e.target.value)}
-              disabled={updateMutation.isPending}
+              disabled={busy}
               className={`${numberInputCls} min-h-10 py-2 text-xs`}
             />
           </div>
 
           <button
             type="submit"
-            disabled={updateMutation.isPending}
+            disabled={busy || !hasChanges}
             className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] bg-primary px-3 py-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
           >
             <Save className="h-3.5 w-3.5" aria-hidden="true" />
@@ -152,8 +187,9 @@ function GalleryImageCard({
           <button
             type="button"
             onClick={() => onRequestDelete(image)}
+            disabled={busy}
             aria-label={`Hapus foto urutan ${image.sort_order}`}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-danger/35 bg-danger-soft text-danger transition-colors hover:bg-danger/15"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-danger/35 bg-danger-soft text-danger transition-colors hover:bg-danger/15 disabled:opacity-50"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -178,10 +214,12 @@ export function ProjectGalleryModal({
   const { data: images = [], isLoading, isError, error, refetch } =
     useProjectImagesQuery(projectId);
   const uploadMutation = useUploadProjectGalleryImagesMutation();
+  const updateImageMutation = useUpdateProjectGalleryImageMutation();
   const deleteMutation = useDeleteProjectGalleryImageMutation();
 
   const [applyWatermark, setApplyWatermark] = useState(true);
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);
+  const [isReordering, setIsReordering] = useState(false);
   const [deletingImage, setDeletingImage] = useState<AdminProjectImage | null>(
     null,
   );
@@ -231,10 +269,8 @@ export function ProjectGalleryModal({
         files: validFiles,
         applyWatermark,
         baseSortOrder: baseOrder,
-        onProgress: (current, total) => {
-          setUploadProgress(
-            `Mengoptimalkan & mengunggah foto ${current} dari ${total}...`,
-          );
+        onProgress: (statusText) => {
+          setUploadProgress(statusText);
         },
       });
 
@@ -261,6 +297,56 @@ export function ProjectGalleryModal({
       });
     } finally {
       setUploadProgress(null);
+    }
+  };
+
+  const handleMoveImage = async (index: number, direction: 'up' | 'down') => {
+    if (!project) return;
+    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= images.length) return;
+
+    const current = images[index];
+    const target = images[targetIndex];
+    const currentOrder =
+      current.sort_order === target.sort_order ? index + 1 : current.sort_order;
+    const targetOrder =
+      current.sort_order === target.sort_order
+        ? targetIndex + 1
+        : target.sort_order;
+
+    setIsReordering(true);
+    try {
+      await Promise.all([
+        updateImageMutation.mutateAsync({
+          projectId: project.id,
+          imageId: current.id,
+          values: {
+            caption: current.caption ?? '',
+            sort_order: targetOrder,
+          },
+        }),
+        updateImageMutation.mutateAsync({
+          projectId: project.id,
+          imageId: target.id,
+          values: {
+            caption: target.caption ?? '',
+            sort_order: currentOrder,
+          },
+        }),
+      ]);
+      setFeedback({
+        variant: 'success',
+        message: 'Urutan foto galeri berhasil diperbarui.',
+      });
+    } catch (err) {
+      setFeedback({
+        variant: 'error',
+        message: isApiError(err)
+          ? err.message
+          : 'Gagal memindahkan urutan foto galeri.',
+      });
+    } finally {
+      setIsReordering(false);
     }
   };
 
@@ -362,9 +448,9 @@ export function ProjectGalleryModal({
               />
             </div>
             <p className="text-xs text-ink-muted">
-              Mendukung JPG, PNG, dan WebP (maks. 20 foto per unggahan). Gambar
+              Mendukung JPG, PNG, dan WebP hingga 40 MB per berkas. Gambar
               otomatis dioptimalkan maksimal 1920px dan &le; 3 MB sebelum
-              diunggah via presigned URL.
+              diunggah via presigned URL (maks. 20 foto per unggahan).
             </p>
           </div>
 
@@ -395,11 +481,15 @@ export function ProjectGalleryModal({
             />
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {images.map((img) => (
+              {images.map((img, idx) => (
                 <GalleryImageCard
                   key={`${img.id}-${img.caption ?? ''}-${img.sort_order}`}
                   projectId={project?.id ?? ''}
                   image={img}
+                  canMoveUp={idx > 0}
+                  canMoveDown={idx < images.length - 1}
+                  isReordering={isReordering}
+                  onMove={(dir) => void handleMoveImage(idx, dir)}
                   onSuccess={(msg) =>
                     setFeedback({ variant: 'success', message: msg })
                   }

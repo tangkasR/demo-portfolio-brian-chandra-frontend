@@ -7,7 +7,10 @@ import {
   type AllowedImageMimeType,
 } from '@/utils/image-validation';
 
-export const MAX_VIDEO_BYTES = 5_242_880; // 5 MB
+export const MAX_VIDEO_BYTES = 5_242_880; // 5 MB batas akhir yang diterima backend
+
+/** Batas maksimum berkas video mentah sebelum kompresi otomatis di browser (80 MB). */
+export const MAX_RAW_VIDEO_INPUT_BYTES = 80 * 1024 * 1024;
 
 export const ALLOWED_VIDEO_MIME_TYPES = [
   'video/mp4',
@@ -88,9 +91,13 @@ export function ensureMatchingExtension(
   }
 }
 
+export function needsVideoCompression(file: File | null | undefined): boolean {
+  return Boolean(file && file.size > MAX_VIDEO_BYTES);
+}
+
 /**
  * Memvalidasi video proyek: wajib format MP4/WebM/MOV, tidak kosong,
- * dan maksimal 5.242.880 byte (5 MB).
+ * dan maksimal 80 MB sebelum kompresi otomatis (video > 5 MB otomatis dikompresi <= 5 MB).
  */
 export function validateVideoFile(file: File | null | undefined): string | null {
   if (!file) {
@@ -106,8 +113,8 @@ export function validateVideoFile(file: File | null | undefined): string | null 
     return 'Berkas video tampak kosong. Pilih berkas lain.';
   }
 
-  if (file.size > MAX_VIDEO_BYTES) {
-    return `Ukuran video (${formatFileSize(file.size)}) melebihi batas maksimal 5 MB (5.242.880 byte).`;
+  if (file.size > MAX_RAW_VIDEO_INPUT_BYTES) {
+    return `Ukuran video mentah (${formatFileSize(file.size)}) melebihi batas aman pemrosesan browser 80 MB. Pangkas durasi atau kecilkan video terlebih dahulu.`;
   }
 
   return null;
@@ -250,7 +257,7 @@ async function encodeCanvasUnderLimit(options: {
   }
 
   const qualitySteps = Array.from(
-    new Set([options.initialQuality, 0.76, 0.64, 0.52].map((q) => Number(q.toFixed(2)))),
+    new Set([options.initialQuality, 0.76, 0.64, 0.52, 0.42].map((q) => Number(q.toFixed(2)))),
   ).sort((a, b) => b - a);
 
   const probeMime = await canvasToBlobAsync(canvas, 'image/webp', qualitySteps[0]);
@@ -313,7 +320,7 @@ export async function processImageForUpload(
 
   try {
     const dimensionCandidates = Array.from(
-      new Set([maxDimension, 1600, 1280].filter((d) => d <= maxDimension)),
+      new Set([maxDimension, 1600, 1280, 960].filter((d) => d <= maxDimension)),
     ).sort((a, b) => b - a);
 
     let encoded: {

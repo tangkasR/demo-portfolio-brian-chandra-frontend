@@ -187,6 +187,68 @@ export const adminProjectSchema: z.ZodType<AdminProject> =
     };
   });
 
+export interface AdminProjectsPageMeta {
+  page: number;
+  limit: number;
+  offset: number;
+  total: number;
+}
+
+export interface AdminProjectsPageResult {
+  items: AdminProject[];
+  meta: AdminProjectsPageMeta;
+}
+
+const rawListMetaSchema = z
+  .object({
+    page: z.number().int().positive().optional(),
+    limit: z.number().int().positive().optional(),
+    offset: z.number().int().nonnegative().optional(),
+    total: z.number().int().nonnegative().optional(),
+  })
+  .passthrough();
+
+export const adminProjectsPagedEnvelopeSchema: z.ZodType<AdminProjectsPageResult> =
+  z.unknown().transform((payload, ctx) => {
+    const top =
+      payload && typeof payload === 'object'
+        ? (payload as Record<string, unknown>)
+        : null;
+    const rawList = Array.isArray(payload)
+      ? payload
+      : top && Array.isArray(top.data)
+        ? top.data
+        : null;
+
+    const parsedItems = z.array(adminProjectSchema).safeParse(rawList);
+    if (!parsedItems.success) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Format daftar proyek dari server tidak sesuai.',
+      });
+      return z.NEVER;
+    }
+
+    const parsedMeta = top && top.meta ? rawListMetaSchema.safeParse(top.meta) : null;
+    const sortedItems = [...parsedItems.data].sort(
+      (a, b) => a.sort_order - b.sort_order,
+    );
+
+    const limit = parsedMeta?.success ? (parsedMeta.data.limit ?? 50) : Math.max(sortedItems.length, 1);
+    const offset = parsedMeta?.success ? (parsedMeta.data.offset ?? 0) : 0;
+    const page = parsedMeta?.success
+      ? (parsedMeta.data.page ?? Math.floor(offset / limit) + 1)
+      : 1;
+    const total = parsedMeta?.success
+      ? (parsedMeta.data.total ?? sortedItems.length)
+      : sortedItems.length;
+
+    return {
+      items: sortedItems,
+      meta: { page, limit, offset, total },
+    };
+  });
+
 export const adminProjectsEnvelopeSchema = z
   .unknown()
   .transform((payload, ctx) => {
@@ -260,7 +322,13 @@ export const projectFormSchema = z.object({
     .string()
     .trim()
     .max(10000, 'Deskripsi proyek maksimal 10000 karakter.'),
-  event_date: z.string().trim(),
+  event_date: z
+    .string()
+    .trim()
+    .refine(
+      (val) => !val || /^\d{4}-\d{2}-\d{2}$/.test(val),
+      'Tanggal acara harus berformat YYYY-MM-DD.',
+    ),
   location: z
     .string()
     .trim()
