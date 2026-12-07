@@ -1,16 +1,19 @@
-import { z } from 'zod';
-import { apiRequest, isApiError } from '@/lib/api-client';
-
 export const ALLOWED_IMAGE_MIME_TYPES = [
   'image/jpeg',
   'image/png',
   'image/webp',
 ] as const;
 
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+export type AllowedImageMimeType = (typeof ALLOWED_IMAGE_MIME_TYPES)[number];
+
+/** Batas keras ukuran gambar yang diterima backend (3 MiB = 3.145.728 byte). */
+export const MAX_IMAGE_BYTES = 3_145_728;
+
+/** Batas maksimum berkas mentah sebelum kompresi otomatis di sisi browser (20 MB). */
+export const MAX_RAW_IMAGE_INPUT_BYTES = 20 * 1024 * 1024;
 
 /**
- * Memvalidasi file gambar yang dipilih (JPEG/PNG/WebP, maks 5 MB).
+ * Memvalidasi file gambar yang dipilih (JPEG/PNG/WebP, maks 20 MB sebelum optimasi otomatis <= 3 MB).
  * Mengembalikan pesan error Bahasa Indonesia atau `null` bila valid.
  */
 export function validateImageFile(file: File | null | undefined): string | null {
@@ -32,49 +35,9 @@ export function validateImageFile(file: File | null | undefined): string | null 
     return 'Berkas gambar tampak kosong. Pilih berkas lain.';
   }
 
-  if (file.size > MAX_IMAGE_BYTES) {
-    return 'Ukuran gambar maksimal 5 MB. Kompres atau pilih gambar yang lebih kecil.';
+  if (file.size > MAX_RAW_IMAGE_INPUT_BYTES) {
+    return 'Ukuran berkas mentah melebihi 20 MB. Pilih gambar yang lebih ringan agar dapat dioptimalkan di bawah batas 3 MB.';
   }
 
   return null;
-}
-
-/**
- * Mengunggah berkas gambar ke endpoint admin Go dengan fallback field `file` -> `image`
- * dan metode `POST` -> `PUT` jika endpoint menggunakan konvensi berbeda.
- */
-export async function uploadAdminImageFile<T>(
-  endpoint: string,
-  file: File,
-  schema: z.ZodType<T>,
-): Promise<T> {
-  const send = async (method: 'POST' | 'PUT', fieldName: 'file' | 'image') => {
-    const formData = new FormData();
-    formData.append(fieldName, file);
-    return apiRequest(endpoint, {
-      method,
-      body: formData,
-      auth: true,
-      schema,
-    });
-  };
-
-  try {
-    return await send('POST', 'file');
-  } catch (error) {
-    if (isApiError(error) && error.status === 400) {
-      return send('POST', 'image');
-    }
-    if (isApiError(error) && error.status === 405) {
-      try {
-        return await send('PUT', 'file');
-      } catch (putError) {
-        if (isApiError(putError) && putError.status === 400) {
-          return send('PUT', 'image');
-        }
-        throw putError;
-      }
-    }
-    throw error;
-  }
 }

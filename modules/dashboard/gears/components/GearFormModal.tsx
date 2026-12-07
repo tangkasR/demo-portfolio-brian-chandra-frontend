@@ -45,6 +45,9 @@ function GearFormBody({
 }: Omit<GearFormModalProps, 'isOpen'>) {
   const [title, setTitle] = useState(editingItem?.title ?? '');
   const [description, setDescription] = useState(editingItem?.description ?? '');
+  const [hasWatermark, setHasWatermark] = useState(
+    editingItem?.has_watermark ?? false,
+  );
   const [sortOrder, setSortOrder] = useState(
     String(editingItem?.sort_order ?? defaultSortOrder),
   );
@@ -88,9 +91,16 @@ function GearFormBody({
     const parsed = gearFormSchema.safeParse({
       title,
       description,
+      has_watermark: hasWatermark,
       sort_order: sortOrder,
       is_active: isActive,
     });
+
+    let hasMissingRequiredImage = false;
+    if (!editingItem && !selectedFile) {
+      setImageError('Foto perangkat wajib dipilih saat menambahkan perangkat baru.');
+      hasMissingRequiredImage = true;
+    }
 
     if (!parsed.success) {
       const nextErrors: Partial<
@@ -109,7 +119,12 @@ function GearFormBody({
       return;
     }
 
+    if (hasMissingRequiredImage) {
+      return;
+    }
+
     setErrors({});
+    setImageError(null);
     onSubmitValues({ values: parsed.data, imageFile: selectedFile });
   };
 
@@ -162,7 +177,7 @@ function GearFormBody({
 
       <div className="space-y-2.5 rounded-[var(--radius-sm)] border border-border bg-surface-subtle/50 p-3.5">
         <label htmlFor="gear-image-input" className={labelCls}>
-          Foto Perangkat (JPG, PNG, WebP — maks. 5 MB)
+          Foto Perangkat {editingItem ? '(Opsional)' : '*'} (JPG, PNG, WebP — otomatis &le; 3 MB)
         </label>
 
         {activePreviewUrl ? (
@@ -184,12 +199,24 @@ function GearFormBody({
           accept="image/jpeg,image/png,image/webp"
           onChange={handleFileChange}
           disabled={isSubmitting}
-          className="block w-full cursor-pointer text-xs text-ink-muted file:mr-3 file:cursor-pointer file:rounded-[var(--radius-sm)] file:border file:border-border-strong file:bg-surface file:px-3 py-1.5 file:py-1.5 file:text-xs file:font-medium file:text-ink hover:file:bg-surface-subtle"
+          className="block w-full cursor-pointer text-xs text-ink-muted file:mr-3 file:cursor-pointer file:rounded-[var(--radius-sm)] file:border file:border-border-strong file:bg-surface file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink hover:file:bg-surface-subtle"
         />
         <p className={helperTextCls}>
-          Opsional saat menambah perangkat, atau pilih berkas baru untuk mengganti
-          foto saat ini.
+          Wajib saat menambah perangkat baru. Saat mengubah, biarkan kosong untuk
+          mempertahankan foto saat ini.
         </p>
+
+        <label className="flex cursor-pointer items-center gap-2 pt-1 text-xs text-ink-muted">
+          <input
+            type="checkbox"
+            checked={hasWatermark}
+            onChange={(e) => setHasWatermark(e.target.checked)}
+            disabled={isSubmitting}
+            className="h-3.5 w-3.5 accent-primary"
+          />
+          <span>Terapkan watermark halus (&copy; Brian Chandra)</span>
+        </label>
+
         {imageError ? <p className={errorCls}>{imageError}</p> : null}
       </div>
 
@@ -247,7 +274,7 @@ function GearFormBody({
           {isSubmitting ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              <span>Menyimpan...</span>
+              <span>Menyimpan &amp; Mengunggah...</span>
             </>
           ) : editingItem ? (
             <span>Simpan Perubahan</span>

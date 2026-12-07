@@ -3,6 +3,7 @@ import { z } from 'zod';
 const rawProjectImageSchema = z
   .object({
     id: z.union([z.string(), z.number()]),
+    project_id: z.union([z.string(), z.number()]).optional(),
     image_url: z.string().nullable().optional(),
     url: z.string().nullable().optional(),
     caption: z.string().nullable().optional(),
@@ -250,16 +251,15 @@ export const projectFormSchema = z.object({
   slug: z
     .string()
     .trim()
-    .min(1, 'Slug proyek wajib diisi.')
-    .max(200, 'Slug proyek maksimal 200 karakter.')
-    .regex(
-      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+    .max(180, 'Slug proyek maksimal 180 karakter.')
+    .refine(
+      (val) => !val || /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(val),
       'Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung (-).',
     ),
   description: z
     .string()
     .trim()
-    .max(3000, 'Deskripsi proyek maksimal 3000 karakter.'),
+    .max(10000, 'Deskripsi proyek maksimal 10000 karakter.'),
   event_date: z.string().trim(),
   location: z
     .string()
@@ -274,7 +274,8 @@ export const projectFormSchema = z.object({
 });
 
 export const projectImageEditSchema = z.object({
-  caption: z.string().trim().max(300, 'Keterangan foto maksimal 300 karakter.'),
+  caption: z.string().trim().max(255, 'Keterangan foto maksimal 255 karakter.'),
+  has_watermark: z.boolean().optional(),
   sort_order: z.coerce
     .number({ message: 'Urutan foto harus berupa angka.' })
     .int('Urutan foto harus berupa bilangan bulat.')

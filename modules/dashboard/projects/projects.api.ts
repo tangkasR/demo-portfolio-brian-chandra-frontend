@@ -1,5 +1,5 @@
-import type { z } from 'zod';
 import {
+  ApiError,
   apiRequest,
   fetchAdminWithPublicFallback,
   isApiError,
@@ -14,23 +14,104 @@ import {
   type ProjectFormValues,
   type ProjectImageEditValues,
 } from '@/modules/dashboard/projects/projects.schema';
-import { uploadAdminImageFile } from '@/utils/image-validation';
 import {
   processImageForUpload,
   uploadFileViaPresignedUrl,
   validateVideoFile,
 } from '@/utils/media-processor';
 
-function buildProjectPayload(values: ProjectFormValues) {
-  return {
+export interface SaveProjectInput {
+  values: ProjectFormValues;
+  coverFile?: File | null;
+  coverWatermark?: boolean;
+  removeCoverImage?: boolean;
+  videoFile?: File | null;
+  removeVideo?: boolean;
+}
+
+export interface BatchGalleryUploadResult {
+  uploaded: AdminProjectImage[];
+  failed: string[];
+}
+
+async function prepareProjectJsonPayload(
+  input: SaveProjectInput,
+  options: { mode: 'create' | 'update'; projectId?: string },
+): Promise<Record<string, unknown>> {
+  const {
+    values,
+    coverFile,
+    coverWatermark = true,
+    removeCoverImage = false,
+    videoFile,
+    removeVideo = false,
+  } = input;
+
+  const trimmedSlug = values.slug.trim();
+  const payload: Record<string, unknown> = {
+    slug: trimmedSlug.length > 0 ? trimmedSlug : null,
     title: values.title.trim(),
-    slug: values.slug.trim(),
     description: values.description.trim() || null,
     event_date: values.event_date.trim() || null,
     location: values.location.trim() || null,
-    sort_order: values.sort_order,
-    is_published: values.is_published,
+    cover_has_watermark: coverWatermark,
     is_featured: values.is_featured,
+    is_published: values.is_published,
+    sort_order: values.sort_order,
+  };
+
+  if (coverFile) {
+    const processed = await processImageForUpload(coverFile, {
+      maxDimension: 1920,
+      quality: 0.86,
+      applyWatermark: coverWatermark,
+    });
+    const uploaded = await uploadFileViaPresignedUrl({
+      file: processed.file,
+      purpose: 'project_cover',
+      projectId: options.projectId,
+    });
+    payload.cover_image_object_key = uploaded.objectKey;
+    payload.cover_image_width = processed.width;
+    payload.cover_image_height = processed.height;
+  } else if (options.mode === 'update' && removeCoverImage) {
+    payload.remove_cover_image = true;
+  }
+
+  if (videoFile) {
+    const validationError = validateVideoFile(videoFile);
+    if (validationError) {
+      throw new ApiError({
+        status: 400,
+        code: 'INVALID_VIDEO_FILE',
+        message: validationError,
+      });
+    }
+    const uploaded = await uploadFileViaPresignedUrl({
+      file: videoFile,
+      purpose: 'project_video',
+      projectId: options.projectId,
+    });
+    payload.video_object_key = uploaded.objectKey;
+    payload.video_size_bytes = uploaded.sizeBytes;
+    payload.video_mime_type = uploaded.contentType;
+  } else if (options.mode === 'update' && removeVideo) {
+    payload.remove_video = true;
+  }
+
+  return payload;
+}
+
+function projectToBaseValues(project: AdminProject): ProjectFormValues {
+  return {
+    title: project.title,
+    slug: project.slug,
+    description: project.description ?? '',
+    event_date: project.event_date ? project.event_date.slice(0, 10) : '',
+    location: project.location ?? '',
+    sort_order: project.sort_order,
+    is_published: project.is_published,
+    is_featured: project.is_featured,
   };
 }
 
@@ -59,23 +140,27 @@ export async function fetchAdminProjectDetail(
 }
 
 export async function createAdminProject(
-  values: ProjectFormValues,
+  input: SaveProjectInput,
 ): Promise<AdminProject> {
+  const payload = await prepareProjectJsonPayload(input, { mode: 'create' });
   return apiRequest('/api/admin/projects', {
     method: 'POST',
-    body: buildProjectPayload(values),
+    body: payload,
     auth: true,
     schema: adminSingleProjectEnvelopeSchema,
   });
 }
 
-export async function updateAdminProject(input: {
-  id: string;
-  values: ProjectFormValues;
-}): Promise<AdminProject> {
+export async function updateAdminProject(
+  input: { id: string } & SaveProjectInput,
+): Promise<AdminProject> {
+  const payload = await prepareProjectJsonPayload(input, {
+    mode: 'update',
+    projectId: input.id,
+  });
   return apiRequest(`/api/admin/projects/${encodeURIComponent(input.id)}`, {
     method: 'PUT',
-    body: buildProjectPayload(input.values),
+    body: payload,
     auth: true,
     schema: adminSingleProjectEnvelopeSchema,
   });
@@ -88,190 +173,124 @@ export async function deleteAdminProject(id: string): Promise<void> {
   });
 }
 
-async function attachWithMethodFallback<T>(
-  path: string,
-  body: Record<string, unknown>,
-  schema: z.ZodType<T>,
-): Promise<T> {
-  try {
-    return await apiRequest(path, {
-      method: 'PUT',
-      body,
-      auth: true,
-      schema,
-    });
-  } catch (error) {
-    if (isApiError(error) && error.status === 405) {
-      return apiRequest(path, {
-        method: 'POST',
-        body,
-        auth: true,
-        schema,
-      });
-    }
-    throw error;
-  }
-}
-
-export async function uploadProjectCover(input: {
-  projectId: string;
-  file: File;
-  applyWatermark: boolean;
-}): Promise<AdminProject> {
-  const processed = await processImageForUpload(input.file, {
-    maxDimension: 1920,
-    quality: 0.86,
-    applyWatermark: input.applyWatermark,
+export async function deleteAdminProjectVideo(
+  project: AdminProject,
+): Promise<AdminProject> {
+  return updateAdminProject({
+    id: project.id,
+    values: projectToBaseValues(project),
+    coverWatermark: project.cover_has_watermark,
+    removeVideo: true,
   });
-
-  const coverPath = `/api/admin/projects/${encodeURIComponent(input.projectId)}/cover`;
-
-  try {
-    const uploaded = await uploadFileViaPresignedUrl({
-      file: processed.file,
-      folder: `projects/${input.projectId}/cover`,
-    });
-
-    return attachWithMethodFallback(
-      coverPath,
-      {
-        object_key: uploaded.objectKey,
-        storage_key: uploaded.objectKey,
-        cover_image_url: uploaded.publicUrl,
-        image_url: uploaded.publicUrl,
-        width: processed.width,
-        height: processed.height,
-        cover_image_width: processed.width,
-        cover_image_height: processed.height,
-        has_watermark: processed.hasWatermark,
-        cover_has_watermark: processed.hasWatermark,
-      },
-      adminSingleProjectEnvelopeSchema,
-    );
-  } catch (error) {
-    if (isApiError(error) && (error.status === 404 || error.status === 405)) {
-      return uploadAdminImageFile(
-        coverPath,
-        processed.file,
-        adminSingleProjectEnvelopeSchema,
-      );
-    }
-    throw error;
-  }
 }
 
-export async function uploadProjectVideo(input: {
-  projectId: string;
-  file: File;
-}): Promise<AdminProject> {
-  const validationError = validateVideoFile(input.file);
-  if (validationError) {
-    throw new Error(validationError);
-  }
-
-  const uploaded = await uploadFileViaPresignedUrl({
-    file: input.file,
-    folder: `projects/${input.projectId}/video`,
+export async function deleteAdminProjectCover(
+  project: AdminProject,
+): Promise<AdminProject> {
+  return updateAdminProject({
+    id: project.id,
+    values: projectToBaseValues(project),
+    coverWatermark: project.cover_has_watermark,
+    removeCoverImage: true,
   });
-
-  const videoPath = `/api/admin/projects/${encodeURIComponent(input.projectId)}/video`;
-  return attachWithMethodFallback(
-    videoPath,
-    {
-      object_key: uploaded.objectKey,
-      storage_key: uploaded.objectKey,
-      video_url: uploaded.publicUrl,
-      mime_type: uploaded.contentType,
-      video_mime_type: uploaded.contentType,
-      size_bytes: uploaded.sizeBytes,
-      video_size_bytes: uploaded.sizeBytes,
-    },
-    adminSingleProjectEnvelopeSchema,
-  );
-}
-
-export async function deleteProjectVideo(projectId: string): Promise<void> {
-  await apiRequest(
-    `/api/admin/projects/${encodeURIComponent(projectId)}/video`,
-    {
-      method: 'DELETE',
-      auth: true,
-    },
-  );
 }
 
 export async function fetchProjectImages(
   projectId: string,
   signal?: AbortSignal,
 ): Promise<AdminProjectImage[]> {
-  try {
-    return await apiRequest(
-      `/api/admin/projects/${encodeURIComponent(projectId)}/images`,
-      {
-        method: 'GET',
-        auth: true,
-        cache: 'no-store',
-        signal,
-        schema: adminProjectImagesEnvelopeSchema,
-      },
-    );
-  } catch (error) {
-    if (isApiError(error) && (error.status === 404 || error.status === 405)) {
-      const detail = await fetchAdminProjectDetail(projectId, signal);
-      return detail.project_images;
-    }
-    throw error;
-  }
+  const detail = await fetchAdminProjectDetail(projectId, signal);
+  return detail.project_images;
 }
 
-export async function uploadProjectGalleryImage(input: {
+export async function uploadProjectGalleryImagesBatch(input: {
   projectId: string;
-  file: File;
+  files: File[];
   applyWatermark: boolean;
-  caption?: string;
-  sortOrder: number;
-}): Promise<AdminProjectImage> {
-  const processed = await processImageForUpload(input.file, {
-    maxDimension: 1920,
-    quality: 0.86,
-    applyWatermark: input.applyWatermark,
-  });
+  baseSortOrder: number;
+  onProgress?: (current: number, total: number) => void;
+}): Promise<BatchGalleryUploadResult> {
+  const stagedItems: Array<{
+    fileName: string;
+    image_object_key: string;
+    caption: string | null;
+    image_width: number;
+    image_height: number;
+    has_watermark: boolean;
+    sort_order: number;
+  }> = [];
+  const failed: string[] = [];
 
-  const imagesPath = `/api/admin/projects/${encodeURIComponent(input.projectId)}/images`;
+  for (let idx = 0; idx < input.files.length; idx += 1) {
+    const file = input.files[idx];
+    input.onProgress?.(idx + 1, input.files.length);
 
-  try {
-    const uploaded = await uploadFileViaPresignedUrl({
-      file: processed.file,
-      folder: `projects/${input.projectId}/images`,
-    });
+    try {
+      const processed = await processImageForUpload(file, {
+        maxDimension: 1920,
+        quality: 0.86,
+        applyWatermark: input.applyWatermark,
+      });
 
-    return apiRequest(imagesPath, {
-      method: 'POST',
-      auth: true,
-      body: {
-        object_key: uploaded.objectKey,
-        storage_key: uploaded.objectKey,
-        image_url: uploaded.publicUrl,
-        caption: input.caption?.trim() || null,
-        width: processed.width,
-        height: processed.height,
+      const uploaded = await uploadFileViaPresignedUrl({
+        file: processed.file,
+        purpose: 'project_gallery',
+        projectId: input.projectId,
+      });
+
+      stagedItems.push({
+        fileName: file.name,
+        image_object_key: uploaded.objectKey,
+        caption: null,
         image_width: processed.width,
         image_height: processed.height,
         has_watermark: processed.hasWatermark,
-        sort_order: input.sortOrder,
-      },
-      schema: adminSingleProjectImageEnvelopeSchema,
-    });
-  } catch (error) {
-    if (isApiError(error) && (error.status === 404 || error.status === 405)) {
-      return uploadAdminImageFile(
-        imagesPath,
-        processed.file,
-        adminSingleProjectImageEnvelopeSchema,
+        sort_order: input.baseSortOrder + idx,
+      });
+    } catch (err) {
+      failed.push(
+        `${file.name}: ${isApiError(err) ? err.message : 'gagal diunggah ke penyimpanan'}`,
       );
     }
-    throw error;
   }
+
+  const uploadedImages: AdminProjectImage[] = [];
+  const imagesPath = `/api/admin/projects/${encodeURIComponent(input.projectId)}/images`;
+  const CHUNK_SIZE = 20;
+
+  for (let offset = 0; offset < stagedItems.length; offset += CHUNK_SIZE) {
+    const chunk = stagedItems.slice(offset, offset + CHUNK_SIZE);
+    try {
+      const created = await apiRequest(imagesPath, {
+        method: 'POST',
+        auth: true,
+        body: {
+          images: chunk.map((item) => ({
+            image_object_key: item.image_object_key,
+            caption: item.caption,
+            image_width: item.image_width,
+            image_height: item.image_height,
+            has_watermark: item.has_watermark,
+            sort_order: item.sort_order,
+          })),
+        },
+        schema: adminProjectImagesEnvelopeSchema,
+      });
+      uploadedImages.push(...created);
+    } catch (err) {
+      const errMsg = isApiError(err)
+        ? err.message
+        : 'gagal menyimpan metadata galeri ke server';
+      for (const item of chunk) {
+        failed.push(`${item.fileName}: ${errMsg}`);
+      }
+    }
+  }
+
+  return {
+    uploaded: uploadedImages,
+    failed,
+  };
 }
 
 export async function updateProjectGalleryImage(input: {
@@ -279,57 +298,30 @@ export async function updateProjectGalleryImage(input: {
   imageId: string;
   values: ProjectImageEditValues;
 }): Promise<AdminProjectImage> {
-  const body = {
+  const body: Record<string, unknown> = {
     caption: input.values.caption.trim() || null,
     sort_order: input.values.sort_order,
   };
-  const nestedPath = `/api/admin/projects/${encodeURIComponent(input.projectId)}/images/${encodeURIComponent(input.imageId)}`;
-
-  try {
-    return await apiRequest(nestedPath, {
-      method: 'PATCH',
-      body,
-      auth: true,
-      schema: adminSingleProjectImageEnvelopeSchema,
-    });
-  } catch (error) {
-    if (isApiError(error) && error.status === 404) {
-      return apiRequest(
-        `/api/admin/project-images/${encodeURIComponent(input.imageId)}`,
-        {
-          method: 'PATCH',
-          body,
-          auth: true,
-          schema: adminSingleProjectImageEnvelopeSchema,
-        },
-      );
-    }
-    throw error;
+  if (input.values.has_watermark !== undefined) {
+    body.has_watermark = input.values.has_watermark;
   }
+
+  const path = `/api/admin/projects/${encodeURIComponent(input.projectId)}/images/${encodeURIComponent(input.imageId)}`;
+  return apiRequest(path, {
+    method: 'PATCH',
+    body,
+    auth: true,
+    schema: adminSingleProjectImageEnvelopeSchema,
+  });
 }
 
 export async function deleteProjectGalleryImage(input: {
   projectId: string;
   imageId: string;
 }): Promise<void> {
-  const nestedPath = `/api/admin/projects/${encodeURIComponent(input.projectId)}/images/${encodeURIComponent(input.imageId)}`;
-
-  try {
-    await apiRequest(nestedPath, {
-      method: 'DELETE',
-      auth: true,
-    });
-  } catch (error) {
-    if (isApiError(error) && error.status === 404) {
-      await apiRequest(
-        `/api/admin/project-images/${encodeURIComponent(input.imageId)}`,
-        {
-          method: 'DELETE',
-          auth: true,
-        },
-      );
-      return;
-    }
-    throw error;
-  }
+  const path = `/api/admin/projects/${encodeURIComponent(input.projectId)}/images/${encodeURIComponent(input.imageId)}`;
+  await apiRequest(path, {
+    method: 'DELETE',
+    auth: true,
+  });
 }

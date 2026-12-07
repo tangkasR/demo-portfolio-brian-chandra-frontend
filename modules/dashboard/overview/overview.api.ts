@@ -31,6 +31,9 @@ function hasMultiIpWarning(item: Record<string, unknown>): boolean {
   if (typeof item.ip_count === 'number' && item.ip_count > 1) {
     return true;
   }
+  if (Array.isArray(item.ip_rules) && item.ip_rules.length > 1) {
+    return true;
+  }
   if (Array.isArray(item.ip_logs) && item.ip_logs.length > 1) {
     return true;
   }

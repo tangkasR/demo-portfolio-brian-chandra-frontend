@@ -1,4 +1,4 @@
-import { apiRequest, isApiError } from '@/lib/api-client';
+import { apiRequest } from '@/lib/api-client';
 import {
   adminShareLinksEnvelopeSchema,
   adminSingleShareLinkEnvelopeSchema,
@@ -8,13 +8,23 @@ import {
   type ShareLinkFormValues,
 } from '@/modules/dashboard/share-links/share-links.schema';
 
-function buildShareLinkPayload(values: ShareLinkFormValues) {
+function buildCreateShareLinkPayload(values: ShareLinkFormValues) {
   return {
     client_name: values.client_name.trim(),
     notes: values.notes.trim() || null,
     expires_at: datetimeLocalInputToIso(values.expires_at),
     ip_policy: values.ip_policy,
+    allowed_project_ids: values.allowed_project_ids,
+  };
+}
+
+function buildUpdateShareLinkPayload(values: ShareLinkFormValues) {
+  return {
+    client_name: values.client_name.trim(),
+    notes: values.notes.trim() || null,
+    expires_at: datetimeLocalInputToIso(values.expires_at),
     is_active: values.is_active,
+    ip_policy: values.ip_policy,
     allowed_project_ids: values.allowed_project_ids,
   };
 }
@@ -49,7 +59,7 @@ export async function createAdminShareLink(
 ): Promise<AdminShareLink> {
   return apiRequest('/api/admin/share-links', {
     method: 'POST',
-    body: buildShareLinkPayload(values),
+    body: buildCreateShareLinkPayload(values),
     auth: true,
     schema: adminSingleShareLinkEnvelopeSchema,
   });
@@ -60,26 +70,12 @@ export async function updateAdminShareLink(input: {
   values: ShareLinkFormValues;
 }): Promise<AdminShareLink> {
   const path = `/api/admin/share-links/${encodeURIComponent(input.id)}`;
-  const body = buildShareLinkPayload(input.values);
-
-  try {
-    return await apiRequest(path, {
-      method: 'PATCH',
-      body,
-      auth: true,
-      schema: adminSingleShareLinkEnvelopeSchema,
-    });
-  } catch (error) {
-    if (isApiError(error) && error.status === 405) {
-      return apiRequest(path, {
-        method: 'PUT',
-        body,
-        auth: true,
-        schema: adminSingleShareLinkEnvelopeSchema,
-      });
-    }
-    throw error;
-  }
+  return apiRequest(path, {
+    method: 'PATCH',
+    body: buildUpdateShareLinkPayload(input.values),
+    auth: true,
+    schema: adminSingleShareLinkEnvelopeSchema,
+  });
 }
 
 export async function deleteAdminShareLink(id: string): Promise<void> {

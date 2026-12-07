@@ -621,3 +621,29 @@ Format tiap entri baru:
   - `npm run lint` lulus (exit code 0, **0 warning**).
   - `npx tsc --noEmit` lulus (exit code 0).
   - `npm run build` (dijalankan di luar sandbox agar `next/font/google` dapat mengunduh font & menyelesaikan write endpoint Turbopack) lulus (exit code 0, **0 warning**, seluruh 15 rute termasuk `/robots.txt`, `/sitemap.xml`, dan `/_not-found` terkompilasi penuh).
+
+
+## [API Contract Audit & Media Upload Fix] - Penyelarasan Kontrak Backend Go & Direct Presigned Upload 2-Tahap
+- **Tanggal & Waktu:** 2026-12-07 21:00 WIB
+- **Ringkasan Perubahan:** Mengaudit seluruh API client, skema Zod, alur unggah media, serta halaman publik/admin/share terhadap `API_CONTRACT.md` untuk memperbaiki kegagalan unggah gambar/video sementara CRUD database berhasil, sekaligus menuntaskan seluruh ketidaksesuaian payload ketat backend Go (`decodeStrictJSON` / `DisallowUnknownFields`).
+- **Akar Masalah Unggah Media yang Ditemukan & Diperbaiki:**
+  1. Payload `POST /api/admin/media/presign-upload` sebelumnya mengirim field tidak dikenal (`folder`, `file_name`, `mime_type`, `file_size`) dan tidak mengirim `purpose` (`profile` | `gear` | `project_cover` | `project_gallery` | `project_video`). Diperbarui mengirim `PresignUploadRequest` ketat (`purpose`, `project_id?`, `content_type`, `size_bytes`, `filename?`) dengan normalisasi ekstensi & MIME (termasuk `.mov` -> `video/quicktime`).
+  2. Batas gambar diselaraskan ke **3 MiB (`3_145_728` byte)** sesuai batas keras backend, dengan kompresi & penurunan dimensi iteratif via Canvas API agar gambar dari perangkat otomatis berada di bawah 3 MiB sebelum presigning.
+  3. Menghapus pemanggilan endpoint fiktif (`POST /api/admin/profile/image`, `POST /api/admin/gears/{id}/image`, `PUT/POST /api/admin/projects/{id}/cover`, `PUT/POST/DELETE /api/admin/projects/{id}/video`, `GET /api/admin/projects/{id}/images`, `PATCH/DELETE /api/admin/project-images/{imageId}`).
+  4. Seluruh unggah gambar Profil (`PUT /api/admin/profile` + `remove_profile_image`), Perangkat (`POST/PUT /api/admin/gears` dengan gambar wajib saat create), Sampul/Video Proyek (`POST/PUT /api/admin/projects` via `ProjectJSONRequest` + `remove_cover_image`/`remove_video`), serta Galeri Proyek (`GET /api/admin/projects/{id}` & batch `POST /api/admin/projects/{id}/images` dengan `AddProjectImagesJSONRequest` `{ images: [...] }` berespons array) kini menggunakan alur 2-tahap presigned upload resmi.
+- **Ketidaksesuaian Non-Media yang Turut Diperbaiki:**
+  - `advantages`: `PATCH /api/admin/advantages/reorder` mengirim `{ items: [{ id, sort_order }] }` tanpa `ordered_ids` ataupun `PUT`.
+  - `services` & `workflows`: Mewajibkan `description` non-kosong di formulir Zod maupun payload JSON.
+  - `share-links`: Memisahkan payload `CreateShareLinkRequest` (tanpa `is_active`, `expires_at` wajib di masa mendatang, `allowed_project_ids: []` diizinkan untuk semua proyek publik) vs `PATCH`, memetakan `ip_rules`, `first_seen_at`, `endpoint_accessed`, `was_blocked`, `block_reason`, dan `accessed_at` di skema & modal detail IP, serta memperjelas pesan error kebijakan IP ketat & HTTP `415`/`413`.
+- **File Diubah / Dihapus:**
+  - `utils/image-validation.ts`, `utils/media-processor.ts`, `lib/api-client.ts` (diperbarui; helper `uploadAdminImageFile` yang usang dihapus)
+  - `modules/dashboard/profile/{profile.schema.ts,profile.api.ts,profile.hooks.ts,pages/ProfilePage.tsx}` (diperbarui)
+  - `modules/dashboard/gears/{gears.schema.ts,gears.api.ts,gears.hooks.ts,components/GearFormModal.tsx,pages/GearsPage.tsx}` (diperbarui)
+  - `modules/dashboard/projects/{projects.schema.ts,projects.api.ts,projects.hooks.ts,components/ProjectFormModal.tsx,components/ProjectGalleryModal.tsx,pages/ProjectsPage.tsx}` (diperbarui)
+  - `modules/dashboard/advantages/{advantages.api.ts,advantages.schema.ts}`, `modules/dashboard/services/{services.api.ts,services.schema.ts}`, `modules/dashboard/workflows/{workflows.api.ts,workflows.schema.ts}`, `modules/dashboard/overview/overview.api.ts` (diperbarui)
+  - `modules/dashboard/share-links/{share-links.schema.ts,share-links.api.ts,components/ShareLinkFormModal.tsx,components/ShareLinkDetailModal.tsx,pages/ShareLinksPage.tsx}` (diperbarui)
+  - `.agents/docs/ARCHITECTURE.md`, `.agents/docs/AI_WORKLOG.md` (diperbarui)
+- **Verifikasi:**
+  - Pemeriksaan statis: `STYLE_HITS=0`, 9 file aset di `public/images/` utuh.
+  - `npm run lint` dan `npx tsc --noEmit` lulus (exit code 0, tanpa warning/error).
+  - `npm run build` dijalankan setelah pembersihan `.next` untuk memastikan seluruh 15 rute terkompilasi penuh.

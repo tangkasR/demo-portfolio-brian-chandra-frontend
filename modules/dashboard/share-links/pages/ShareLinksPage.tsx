@@ -273,11 +273,15 @@ export function ShareLinksPage() {
                       /portfolio/{item.token}
                     </code>
                     <span className="tabular-nums">
-                      {item.allowed_project_ids.length} proyek diizinkan
+                      {item.allowed_project_ids.length === 0
+                        ? 'Semua proyek publik'
+                        : `${item.allowed_project_ids.length} proyek dipilih`}
                     </span>
                     <span className="tabular-nums">
-                      {item.unique_ip_count} IP unik • {item.total_access_count}{' '}
-                      akses
+                      {item.unique_ip_count} IP unik
+                      {item.total_access_count > 0
+                        ? ` • ${item.total_access_count} akses`
+                        : ''}
                     </span>
                     <span>
                       Kedaluwarsa: {formatIndonesianDateTime(item.expires_at)}

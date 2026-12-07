@@ -10,7 +10,7 @@ function buildWorkflowPayload(values: WorkflowFormValues) {
   return {
     step_number: values.step_number,
     title: values.title.trim(),
-    description: values.description.trim() || null,
+    description: values.description.trim(),
   };
 }
 

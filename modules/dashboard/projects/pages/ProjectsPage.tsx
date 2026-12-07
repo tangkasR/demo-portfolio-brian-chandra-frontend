@@ -16,11 +16,10 @@ import { ProjectGalleryModal } from '@/modules/dashboard/projects/components/Pro
 import {
   useAdminProjectsQuery,
   useCreateProjectMutation,
+  useDeleteProjectCoverMutation,
   useDeleteProjectMutation,
   useDeleteProjectVideoMutation,
   useUpdateProjectMutation,
-  useUploadProjectCoverMutation,
-  useUploadProjectVideoMutation,
 } from '@/modules/dashboard/projects/projects.hooks';
 import type {
   AdminProject,
@@ -39,8 +38,7 @@ export function ProjectsPage() {
   const createMutation = useCreateProjectMutation();
   const updateMutation = useUpdateProjectMutation();
   const deleteMutation = useDeleteProjectMutation();
-  const uploadCoverMutation = useUploadProjectCoverMutation();
-  const uploadVideoMutation = useUploadProjectVideoMutation();
+  const deleteCoverMutation = useDeleteProjectCoverMutation();
   const deleteVideoMutation = useDeleteProjectVideoMutation();
 
   const [formModalOpen, setFormModalOpen] = useState(false);
@@ -83,63 +81,31 @@ export function ProjectsPage() {
     setModalError(null);
 
     try {
-      const saved = editingItem
-        ? await updateMutation.mutateAsync({ id: editingItem.id, values })
-        : await createMutation.mutateAsync(values);
-
-      const mediaWarnings: string[] = [];
-
-      if (coverFile) {
-        try {
-          await uploadCoverMutation.mutateAsync({
-            projectId: saved.id,
-            file: coverFile,
-            applyWatermark: coverWatermark,
-          });
-        } catch (coverErr) {
-          mediaWarnings.push(
-            `Sampul gagal diunggah (${
-              isApiError(coverErr) ? coverErr.message : 'kendala jaringan'
-            })`,
-          );
-        }
-      }
-
-      if (videoFile) {
-        try {
-          await uploadVideoMutation.mutateAsync({
-            projectId: saved.id,
-            file: videoFile,
-          });
-        } catch (videoErr) {
-          mediaWarnings.push(
-            `Video gagal diunggah (${
-              isApiError(videoErr)
-                ? videoErr.message
-                : videoErr instanceof Error
-                  ? videoErr.message
-                  : 'kendala jaringan'
-            })`,
-          );
-        }
+      if (editingItem) {
+        await updateMutation.mutateAsync({
+          id: editingItem.id,
+          values,
+          coverFile,
+          coverWatermark,
+          videoFile,
+        });
+      } else {
+        await createMutation.mutateAsync({
+          values,
+          coverFile,
+          coverWatermark,
+          videoFile,
+        });
       }
 
       setFormModalOpen(false);
       setEditingItem(null);
-
-      if (mediaWarnings.length > 0) {
-        setFeedback({
-          variant: 'warning',
-          message: `Proyek "${values.title}" tersimpan, namun: ${mediaWarnings.join('; ')}.`,
-        });
-      } else {
-        setFeedback({
-          variant: 'success',
-          message: editingItem
-            ? `Proyek "${values.title}" berhasil diperbarui.`
-            : `Proyek "${values.title}" berhasil dibuat.`,
-        });
-      }
+      setFeedback({
+        variant: 'success',
+        message: editingItem
+          ? `Proyek "${values.title}" berhasil diperbarui.`
+          : `Proyek "${values.title}" berhasil dibuat.`,
+      });
     } catch (err) {
       setModalError(
         isApiError(err) ? err.message : 'Gagal menyimpan data proyek.',
@@ -147,14 +113,29 @@ export function ProjectsPage() {
     }
   };
 
-  const handleDeleteExistingVideo = (projectId: string) => {
-    deleteVideoMutation.mutate(projectId, {
-      onSuccess: () => {
-        setEditingItem((prev) =>
-          prev && prev.id === projectId
-            ? { ...prev, video_url: null, video_mime_type: null }
-            : prev,
+  const handleDeleteExistingCover = (project: AdminProject) => {
+    setModalError(null);
+    deleteCoverMutation.mutate(project, {
+      onSuccess: (updated) => {
+        setEditingItem(updated);
+        setFeedback({
+          variant: 'success',
+          message: 'Foto sampul proyek berhasil dihapus.',
+        });
+      },
+      onError: (err) => {
+        setModalError(
+          isApiError(err) ? err.message : 'Gagal menghapus sampul proyek.',
         );
+      },
+    });
+  };
+
+  const handleDeleteExistingVideo = (project: AdminProject) => {
+    setModalError(null);
+    deleteVideoMutation.mutate(project, {
+      onSuccess: (updated) => {
+        setEditingItem(updated);
         setFeedback({
           variant: 'success',
           message: 'Video proyek berhasil dihapus.',
@@ -195,11 +176,7 @@ export function ProjectsPage() {
       ? Math.max(...projects.map((p) => p.sort_order)) + 1
       : 1;
 
-  const isSubmitting =
-    createMutation.isPending ||
-    updateMutation.isPending ||
-    uploadCoverMutation.isPending ||
-    uploadVideoMutation.isPending;
+  const isSubmitting = createMutation.isPending || updateMutation.isPending;
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -342,9 +319,11 @@ export function ProjectsPage() {
                           <span>{project.location}</span>
                         </span>
                       ) : null}
-                      <span className="tabular-nums">
-                        {project.project_images.length} foto galeri
-                      </span>
+                      {project.project_images.length > 0 ? (
+                        <span className="tabular-nums">
+                          {project.project_images.length} foto galeri
+                        </span>
+                      ) : null}
                     </div>
                   </div>
                 </div>
@@ -387,8 +366,10 @@ export function ProjectsPage() {
         editingItem={editingItem}
         defaultSortOrder={nextSortOrder}
         isSubmitting={isSubmitting}
+        isDeletingCover={deleteCoverMutation.isPending}
         isDeletingVideo={deleteVideoMutation.isPending}
         serverError={modalError}
+        onDeleteExistingCover={handleDeleteExistingCover}
         onDeleteExistingVideo={handleDeleteExistingVideo}
         onSubmitValues={(payload) => void handleSubmitProject(payload)}
       />

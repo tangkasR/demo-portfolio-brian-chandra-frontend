@@ -72,6 +72,8 @@ export function classifyApiErrorReason(
     normalized.includes('blocked') ||
     normalized.includes('ip ') ||
     normalized.includes('ip_blocked') ||
+    normalized.includes('strict ip') ||
+    normalized.includes('ip policy') ||
     normalized.includes('diblokir')
   ) {
     return 'ip_blocked';
@@ -126,6 +128,12 @@ export function mapApiErrorMessage(status: number, rawMessage?: string): string 
     return 'Tautan akses telah kedaluwarsa.';
   }
   if (
+    normalized.includes('strict ip') ||
+    normalized.includes('ip policy')
+  ) {
+    return 'Akses ditolak oleh kebijakan IP ketat untuk tautan ini.';
+  }
+  if (
     normalized.includes('blocked') ||
     normalized.includes('ip_blocked') ||
     normalized.includes('diblokir')
@@ -154,7 +162,16 @@ export function mapApiErrorMessage(status: number, rawMessage?: string): string 
   if (status === 409 || normalized.includes('already exists') || normalized.includes('conflict')) {
     return 'Data yang sama sudah tercatat. Gunakan nilai lain.';
   }
-  if (status === 413 || normalized.includes('too large') || normalized.includes('file size')) {
+  if (status === 415 || normalized.includes('unsupported media type')) {
+    return 'Format berkas tidak didukung. Gunakan JPG, PNG, atau WebP untuk gambar, atau MP4, WebM, atau MOV untuk video.';
+  }
+  if (status === 413 || normalized.includes('too large') || normalized.includes('file size') || normalized.includes('exceeds maximum size')) {
+    if (normalized.includes('3 mb')) {
+      return 'Ukuran gambar melebihi batas maksimal 3 MB.';
+    }
+    if (normalized.includes('5 mb')) {
+      return 'Ukuran video melebihi batas maksimal 5 MB.';
+    }
     return 'Ukuran berkas melebihi batas maksimum yang diizinkan.';
   }
   if (status === 429 || normalized.includes('too many requests') || normalized.includes('rate limit')) {

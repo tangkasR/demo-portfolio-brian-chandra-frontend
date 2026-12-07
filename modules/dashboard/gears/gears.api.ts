@@ -1,16 +1,31 @@
-import { apiRequest, fetchAdminWithPublicFallback } from '@/lib/api-client';
+import { ApiError, apiRequest, fetchAdminWithPublicFallback } from '@/lib/api-client';
 import {
   adminGearsEnvelopeSchema,
   adminSingleGearEnvelopeSchema,
   type AdminGear,
   type GearFormValues,
 } from '@/modules/dashboard/gears/gears.schema';
-import { uploadAdminImageFile } from '@/utils/image-validation';
+import {
+  processImageForUpload,
+  uploadFileViaPresignedUrl,
+} from '@/utils/media-processor';
 
-function buildGearPayload(values: GearFormValues) {
+export interface CreateGearInput {
+  values: GearFormValues;
+  imageFile: File;
+}
+
+export interface UpdateGearInput {
+  id: string;
+  values: GearFormValues;
+  imageFile?: File | null;
+}
+
+function buildGearBasePayload(values: GearFormValues): Record<string, unknown> {
   return {
     title: values.title.trim(),
     description: values.description.trim() || null,
+    has_watermark: values.has_watermark,
     sort_order: values.sort_order,
     is_active: values.is_active,
   };
@@ -28,37 +43,65 @@ export async function fetchAdminGears(
 }
 
 export async function createAdminGear(
-  values: GearFormValues,
+  input: CreateGearInput,
 ): Promise<AdminGear> {
+  if (!input.imageFile) {
+    throw new ApiError({
+      status: 400,
+      code: 'GEAR_IMAGE_REQUIRED',
+      message: 'Foto perangkat wajib diunggah saat membuat perangkat baru.',
+    });
+  }
+
+  const processed = await processImageForUpload(input.imageFile, {
+    maxDimension: 1920,
+    applyWatermark: input.values.has_watermark,
+  });
+  const uploaded = await uploadFileViaPresignedUrl({
+    file: processed.file,
+    purpose: 'gear',
+  });
+
+  const payload = {
+    ...buildGearBasePayload(input.values),
+    image_object_key: uploaded.objectKey,
+    image_width: processed.width,
+    image_height: processed.height,
+  };
+
   return apiRequest('/api/admin/gears', {
     method: 'POST',
-    body: buildGearPayload(values),
+    body: payload,
     auth: true,
     schema: adminSingleGearEnvelopeSchema,
   });
 }
 
-export async function updateAdminGear(input: {
-  id: string;
-  values: GearFormValues;
-}): Promise<AdminGear> {
+export async function updateAdminGear(
+  input: UpdateGearInput,
+): Promise<AdminGear> {
+  const payload = buildGearBasePayload(input.values);
+
+  if (input.imageFile) {
+    const processed = await processImageForUpload(input.imageFile, {
+      maxDimension: 1920,
+      applyWatermark: input.values.has_watermark,
+    });
+    const uploaded = await uploadFileViaPresignedUrl({
+      file: processed.file,
+      purpose: 'gear',
+    });
+    payload.image_object_key = uploaded.objectKey;
+    payload.image_width = processed.width;
+    payload.image_height = processed.height;
+  }
+
   return apiRequest(`/api/admin/gears/${encodeURIComponent(input.id)}`, {
     method: 'PUT',
-    body: buildGearPayload(input.values),
+    body: payload,
     auth: true,
     schema: adminSingleGearEnvelopeSchema,
   });
-}
-
-export async function uploadAdminGearImage(input: {
-  id: string;
-  file: File;
-}): Promise<AdminGear> {
-  return uploadAdminImageFile(
-    `/api/admin/gears/${encodeURIComponent(input.id)}/image`,
-    input.file,
-    adminSingleGearEnvelopeSchema,
-  );
 }
 
 export async function deleteAdminGear(id: string): Promise<void> {

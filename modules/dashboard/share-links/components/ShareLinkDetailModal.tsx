@@ -96,9 +96,16 @@ function IpRecordRow({
             </span>
           </div>
 
-          <p className="text-xs text-ink-muted">
-            Akses terakhir: {formatIndonesianDateTime(record.last_seen_at)}
-          </p>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
+            {record.first_seen_at ? (
+              <span>
+                Pertama terlihat: {formatIndonesianDateTime(record.first_seen_at)}
+              </span>
+            ) : null}
+            <span>
+              Akses terakhir: {formatIndonesianDateTime(record.last_seen_at)}
+            </span>
+          </div>
 
           {record.user_agent ? (
             <p className="break-all text-[11px] text-ink-muted/90">
@@ -377,30 +384,33 @@ export function ShareLinkDetailModal({
             ) : (
               <div className="max-h-60 divide-y divide-border overflow-y-auto rounded-[var(--radius-sm)] border border-border bg-surface">
                 {detail.access_logs.map((log) => (
-                  <div key={log.id} className="space-y-1 px-4 py-3 text-xs">
+                  <div key={log.id} className="space-y-1.5 px-4 py-3 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <code className="font-mono font-semibold text-ink">
                           {log.ip_address}
                         </code>
                         <span
                           className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                            log.status.toLowerCase().includes('block') ||
-                            log.status.toLowerCase().includes('deny') ||
-                            log.status.toLowerCase().includes('expir')
+                            log.was_blocked
                               ? 'bg-danger-soft text-danger'
                               : 'bg-success-soft text-success'
                           }`}
                         >
-                          {log.status}
+                          {log.was_blocked ? 'Diblokir' : 'Diizinkan'}
                         </span>
+                        {log.endpoint_accessed ? (
+                          <code className="rounded bg-surface-subtle px-1.5 py-0.5 font-mono text-[11px] text-ink-muted">
+                            {log.endpoint_accessed}
+                          </code>
+                        ) : null}
                       </div>
                       <span className="text-ink-muted">
                         {formatIndonesianDateTime(log.accessed_at)}
                       </span>
                     </div>
-                    {log.reason ? (
-                      <p className="text-ink-muted">Alasan: {log.reason}</p>
+                    {log.block_reason ? (
+                      <p className="text-danger">Alasan: {log.block_reason}</p>
                     ) : null}
                     {log.user_agent ? (
                       <p className="break-words text-[11px] text-ink-muted/85">

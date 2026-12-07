@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { ApiError, apiRequest } from '@/lib/api-client';
-import { validateImageFile } from '@/utils/image-validation';
+import {
+  ALLOWED_IMAGE_MIME_TYPES,
+  MAX_IMAGE_BYTES,
+  validateImageFile,
+  type AllowedImageMimeType,
+} from '@/utils/image-validation';
 
 export const MAX_VIDEO_BYTES = 5_242_880; // 5 MB
 
@@ -9,6 +14,15 @@ export const ALLOWED_VIDEO_MIME_TYPES = [
   'video/webm',
   'video/quicktime',
 ] as const;
+
+export type AllowedVideoMimeType = (typeof ALLOWED_VIDEO_MIME_TYPES)[number];
+
+export type PresignUploadPurpose =
+  | 'profile'
+  | 'gear'
+  | 'project_cover'
+  | 'project_gallery'
+  | 'project_video';
 
 export function formatFileSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) {
@@ -23,22 +37,67 @@ export function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+export function resolveImageMimeType(file: File): AllowedImageMimeType | null {
+  const normalized = file.type.trim().toLowerCase();
+  if (normalized === 'image/jpg') {
+    return 'image/jpeg';
+  }
+  if ((ALLOWED_IMAGE_MIME_TYPES as readonly string[]).includes(normalized)) {
+    return normalized as AllowedImageMimeType;
+  }
+
+  const lowerName = file.name.toLowerCase();
+  if (/\.jpe?g$/.test(lowerName)) return 'image/jpeg';
+  if (/\.png$/.test(lowerName)) return 'image/png';
+  if (/\.webp$/.test(lowerName)) return 'image/webp';
+  return null;
+}
+
+export function resolveVideoMimeType(file: File): AllowedVideoMimeType | null {
+  const normalized = file.type.trim().toLowerCase();
+  if ((ALLOWED_VIDEO_MIME_TYPES as readonly string[]).includes(normalized)) {
+    return normalized as AllowedVideoMimeType;
+  }
+
+  const lowerName = file.name.toLowerCase();
+  if (/\.mp4$/.test(lowerName)) return 'video/mp4';
+  if (/\.webm$/.test(lowerName)) return 'video/webm';
+  if (/\.mov$/.test(lowerName)) return 'video/quicktime';
+  return null;
+}
+
+export function ensureMatchingExtension(
+  filename: string,
+  contentType: AllowedImageMimeType | AllowedVideoMimeType,
+): string {
+  const cleanBase = filename.replace(/\.[^/.]+$/, '').trim() || 'media';
+  switch (contentType) {
+    case 'image/jpeg':
+      return `${cleanBase}.jpg`;
+    case 'image/png':
+      return `${cleanBase}.png`;
+    case 'image/webp':
+      return `${cleanBase}.webp`;
+    case 'video/mp4':
+      return `${cleanBase}.mp4`;
+    case 'video/webm':
+      return `${cleanBase}.webm`;
+    case 'video/quicktime':
+      return `${cleanBase}.mov`;
+  }
+}
+
 /**
  * Memvalidasi video proyek: wajib format MP4/WebM/MOV, tidak kosong,
- * dan maksimal 5.242.880 bytes (5 MB).
+ * dan maksimal 5.242.880 byte (5 MB).
  */
 export function validateVideoFile(file: File | null | undefined): string | null {
   if (!file) {
     return 'Pilih berkas video terlebih dahulu.';
   }
 
-  const normalizedType = file.type.toLowerCase();
-  const hasAllowedMime = (
-    ALLOWED_VIDEO_MIME_TYPES as readonly string[]
-  ).includes(normalizedType);
-  const hasAllowedExtension = /\.(mp4|webm|mov)$/i.test(file.name);
-
-  if (!hasAllowedMime && !hasAllowedExtension) {
+  const resolvedMime = resolveVideoMimeType(file);
+  if (!resolvedMime) {
     return 'Format video harus berupa MP4, WebM, atau MOV.';
   }
 
@@ -56,6 +115,7 @@ export function validateVideoFile(file: File | null | undefined): string | null 
 export interface ProcessImageOptions {
   maxDimension?: number;
   quality?: number;
+  maxBytes?: number;
   applyWatermark?: boolean;
   watermarkText?: string;
 }
@@ -65,7 +125,7 @@ export interface ProcessedImageResult {
   width: number;
   height: number;
   hasWatermark: boolean;
-  mimeType: string;
+  mimeType: AllowedImageMimeType;
   sizeBytes: number;
 }
 
@@ -109,7 +169,7 @@ async function decodeImageSource(file: File): Promise<{
 
 function canvasToBlobAsync(
   canvas: HTMLCanvasElement,
-  mimeType: string,
+  mimeType: AllowedImageMimeType,
   quality: number,
 ): Promise<Blob | null> {
   return new Promise((resolve) => {
@@ -117,14 +177,115 @@ function canvasToBlobAsync(
   });
 }
 
-function replaceExtension(filename: string, nextExt: string): string {
-  const clean = filename.replace(/\.[^/.]+$/, '') || 'gambar';
-  return `${clean}.${nextExt}`;
+function drawWatermark(
+  ctx: CanvasRenderingContext2D,
+  targetWidth: number,
+  targetHeight: number,
+  watermarkText: string,
+) {
+  const fontSize = Math.max(14, Math.min(28, Math.round(targetWidth * 0.018)));
+  const paddingX = Math.max(18, Math.round(targetWidth * 0.025));
+  const paddingY = Math.max(16, Math.round(targetHeight * 0.025));
+
+  ctx.save();
+  ctx.font = `500 ${fontSize}px Georgia, serif`;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'bottom';
+  ctx.shadowColor = 'rgba(11, 17, 30, 0.55)';
+  ctx.shadowBlur = 6;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 1;
+  ctx.fillStyle = 'rgba(248, 250, 252, 0.76)';
+  ctx.fillText(
+    watermarkText.trim(),
+    targetWidth - paddingX,
+    targetHeight - paddingY,
+  );
+  ctx.restore();
+}
+
+async function encodeCanvasUnderLimit(options: {
+  source: {
+    width: number;
+    height: number;
+    draw: (ctx: CanvasRenderingContext2D, width: number, height: number) => void;
+  };
+  dimensionCap: number;
+  initialQuality: number;
+  maxBytes: number;
+  applyWatermark: boolean;
+  watermarkText: string;
+}): Promise<{
+  blob: Blob;
+  mimeType: AllowedImageMimeType;
+  width: number;
+  height: number;
+} | null> {
+  const longestSide = Math.max(options.source.width, options.source.height, 1);
+  const clampedCap = Math.min(options.dimensionCap, 6000);
+  const scale = longestSide > clampedCap ? clampedCap / longestSide : 1;
+  const targetWidth = Math.max(1, Math.min(6000, Math.round(options.source.width * scale)));
+  const targetHeight = Math.max(1, Math.min(6000, Math.round(options.source.height * scale)));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = targetWidth;
+  canvas.height = targetHeight;
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new ApiError({
+      status: 500,
+      code: 'CANVAS_UNAVAILABLE',
+      message: 'Peramban tidak mendukung pemrosesan gambar Canvas.',
+    });
+  }
+
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  options.source.draw(ctx, targetWidth, targetHeight);
+
+  if (options.applyWatermark && options.watermarkText.trim()) {
+    drawWatermark(ctx, targetWidth, targetHeight, options.watermarkText);
+  }
+
+  const qualitySteps = Array.from(
+    new Set([options.initialQuality, 0.76, 0.64, 0.52].map((q) => Number(q.toFixed(2)))),
+  ).sort((a, b) => b - a);
+
+  const probeMime = await canvasToBlobAsync(canvas, 'image/webp', qualitySteps[0]);
+  const outputMime: AllowedImageMimeType =
+    probeMime && probeMime.type === 'image/webp' ? 'image/webp' : 'image/jpeg';
+
+  if (outputMime === 'image/webp' && probeMime && probeMime.size <= options.maxBytes) {
+    return {
+      blob: probeMime,
+      mimeType: outputMime,
+      width: targetWidth,
+      height: targetHeight,
+    };
+  }
+
+  for (const quality of qualitySteps) {
+    if (outputMime === 'image/webp' && quality === qualitySteps[0] && probeMime) {
+      continue;
+    }
+    const blob = await canvasToBlobAsync(canvas, outputMime, quality);
+    if (blob && blob.size <= options.maxBytes) {
+      return {
+        blob,
+        mimeType: outputMime,
+        width: targetWidth,
+        height: targetHeight,
+      };
+    }
+  }
+
+  return null;
 }
 
 /**
- * Mengoptimalkan resolusi gambar sisi klien via Canvas API (maks 1920px, tanpa upscaling)
- * dan menerapkan watermark editorial halus secara opsional.
+ * Mengoptimalkan resolusi dan ukuran berkas gambar sisi klien via Canvas API
+ * (tanpa upscaling, otomatis di bawah 3 MiB) dan menerapkan watermark halus opsional.
  */
 export async function processImageForUpload(
   file: File,
@@ -142,6 +303,7 @@ export async function processImageForUpload(
   const {
     maxDimension = 1920,
     quality = 0.86,
+    maxBytes = MAX_IMAGE_BYTES,
     applyWatermark = false,
     watermarkText = '© Brian Chandra',
   } = options;
@@ -149,83 +311,53 @@ export async function processImageForUpload(
   const source = await decodeImageSource(file);
 
   try {
-    const longestSide = Math.max(source.width, source.height, 1);
-    const scale = longestSide > maxDimension ? maxDimension / longestSide : 1;
-    const targetWidth = Math.max(1, Math.round(source.width * scale));
-    const targetHeight = Math.max(1, Math.round(source.height * scale));
+    const dimensionCandidates = Array.from(
+      new Set([maxDimension, 1600, 1280].filter((d) => d <= maxDimension)),
+    ).sort((a, b) => b - a);
 
-    const canvas = document.createElement('canvas');
-    canvas.width = targetWidth;
-    canvas.height = targetHeight;
+    let encoded: {
+      blob: Blob;
+      mimeType: AllowedImageMimeType;
+      width: number;
+      height: number;
+    } | null = null;
 
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      throw new ApiError({
-        status: 500,
-        code: 'CANVAS_UNAVAILABLE',
-        message: 'Peramban tidak mendukung pemrosesan gambar Canvas.',
+    for (const dimensionCap of dimensionCandidates) {
+      encoded = await encodeCanvasUnderLimit({
+        source,
+        dimensionCap,
+        initialQuality: quality,
+        maxBytes,
+        applyWatermark,
+        watermarkText,
       });
+      if (encoded) break;
     }
 
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    source.draw(ctx, targetWidth, targetHeight);
-
-    if (applyWatermark && watermarkText.trim()) {
-      const fontSize = Math.max(14, Math.min(28, Math.round(targetWidth * 0.018)));
-      const paddingX = Math.max(18, Math.round(targetWidth * 0.025));
-      const paddingY = Math.max(16, Math.round(targetHeight * 0.025));
-
-      ctx.save();
-      ctx.font = `500 ${fontSize}px Georgia, serif`;
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'bottom';
-      ctx.shadowColor = 'rgba(11, 17, 30, 0.55)';
-      ctx.shadowBlur = 6;
-      ctx.shadowOffsetX = 0;
-      ctx.shadowOffsetY = 1;
-      ctx.fillStyle = 'rgba(248, 250, 252, 0.76)';
-      ctx.fillText(
-        watermarkText.trim(),
-        targetWidth - paddingX,
-        targetHeight - paddingY,
-      );
-      ctx.restore();
-    }
-
-    let outputMime = 'image/webp';
-    let outputExt = 'webp';
-    let blob = await canvasToBlobAsync(canvas, outputMime, quality);
-
-    if (!blob || blob.type !== 'image/webp') {
-      outputMime = 'image/jpeg';
-      outputExt = 'jpg';
-      blob = await canvasToBlobAsync(canvas, outputMime, 0.88);
-    }
-
-    if (!blob) {
+    if (!encoded) {
       throw new ApiError({
-        status: 500,
-        code: 'IMAGE_ENCODE_FAILED',
-        message: 'Gagal mengompresi berkas gambar sebelum diunggah.',
+        status: 413,
+        code: 'IMAGE_TOO_LARGE',
+        message:
+          'Ukuran gambar setelah optimasi masih melebihi batas maksimal 3 MB. Pilih gambar dengan resolusi lebih rendah.',
       });
     }
 
     const processedFile = new File(
-      [blob],
-      replaceExtension(file.name, outputExt),
+      [encoded.blob],
+      ensureMatchingExtension(file.name, encoded.mimeType),
       {
-        type: outputMime,
+        type: encoded.mimeType,
         lastModified: Date.now(),
       },
     );
 
     return {
       file: processedFile,
-      width: targetWidth,
-      height: targetHeight,
+      width: encoded.width,
+      height: encoded.height,
       hasWatermark: applyWatermark,
-      mimeType: outputMime,
+      mimeType: encoded.mimeType,
       sizeBytes: processedFile.size,
     };
   } finally {
@@ -233,25 +365,22 @@ export async function processImageForUpload(
   }
 }
 
-const rawPresignResponseSchema = z
-  .object({
-    upload_url: z.string().url().optional(),
-    presigned_url: z.string().url().optional(),
-    url: z.string().url().optional(),
-    object_key: z.string().min(1).optional(),
-    storage_key: z.string().min(1).optional(),
-    key: z.string().min(1).optional(),
-    public_url: z.string().url().nullable().optional(),
-    file_url: z.string().url().nullable().optional(),
-    headers: z.record(z.string(), z.string()).optional(),
-  })
-  .passthrough();
+const rawPresignResponseSchema = z.object({
+  upload_url: z.string().url(),
+  method: z.string().min(1).default('PUT'),
+  object_key: z.string().min(1),
+  headers: z.record(z.string(), z.string()).default({}),
+  max_size_bytes: z.number().int().positive().optional(),
+  expires_in_seconds: z.number().int().positive().optional(),
+});
 
 export interface PresignedUploadInfo {
   uploadUrl: string;
+  method: string;
   objectKey: string;
-  publicUrl: string | null;
   headers: Record<string, string>;
+  maxSizeBytes?: number;
+  expiresInSeconds?: number;
 }
 
 const presignEnvelopeSchema: z.ZodType<PresignedUploadInfo> = z
@@ -268,75 +397,101 @@ const presignEnvelopeSchema: z.ZodType<PresignedUploadInfo> = z
     if (!parsed.success) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'Respons tautan unggah dari server tidak valid.',
-      });
-      return z.NEVER;
-    }
-
-    const uploadUrl =
-      parsed.data.upload_url ?? parsed.data.presigned_url ?? parsed.data.url;
-    const objectKey =
-      parsed.data.object_key ?? parsed.data.storage_key ?? parsed.data.key;
-
-    if (!uploadUrl || !objectKey) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: 'Server tidak mengembalikan URL atau kunci penyimpanan berkas.',
+        message: 'Respons tautan unggah presigned dari server tidak valid.',
       });
       return z.NEVER;
     }
 
     return {
-      uploadUrl,
-      objectKey,
-      publicUrl: parsed.data.public_url ?? parsed.data.file_url ?? null,
-      headers: parsed.data.headers ?? {},
+      uploadUrl: parsed.data.upload_url,
+      method: parsed.data.method || 'PUT',
+      objectKey: parsed.data.object_key,
+      headers: parsed.data.headers,
+      maxSizeBytes: parsed.data.max_size_bytes,
+      expiresInSeconds: parsed.data.expires_in_seconds,
     };
   });
 
 export interface UploadedMediaAsset {
   objectKey: string;
-  publicUrl: string | null;
-  contentType: string;
+  contentType: AllowedImageMimeType | AllowedVideoMimeType;
   sizeBytes: number;
 }
 
+/**
+ * Meminta presigned PUT URL dari backend dengan payload ketat sesuai PresignUploadRequest.
+ */
 export async function requestPresignedUpload(input: {
-  folder: string;
-  filename: string;
-  contentType: string;
-  fileSize: number;
+  purpose: PresignUploadPurpose;
+  projectId?: string | null;
+  contentType: AllowedImageMimeType | AllowedVideoMimeType;
+  sizeBytes: number;
+  filename?: string | null;
 }): Promise<PresignedUploadInfo> {
+  const body: Record<string, unknown> = {
+    purpose: input.purpose,
+    content_type: input.contentType,
+    size_bytes: input.sizeBytes,
+  };
+
+  if (input.projectId) {
+    body.project_id = input.projectId;
+  }
+
+  if (input.filename) {
+    body.filename = ensureMatchingExtension(input.filename, input.contentType);
+  }
+
   return apiRequest('/api/admin/media/presign-upload', {
     method: 'POST',
     auth: true,
-    body: {
-      folder: input.folder,
-      filename: input.filename,
-      file_name: input.filename,
-      content_type: input.contentType,
-      mime_type: input.contentType,
-      file_size: input.fileSize,
-      size_bytes: input.fileSize,
-    },
+    body,
     schema: presignEnvelopeSchema,
   });
 }
 
 /**
- * Mengunggah berkas secara langsung ke Neon Bucket via presigned URL
- * (tanpa menyisipkan header Authorization aplikasi).
+ * Mengunggah berkas secara langsung ke Neon Object Storage via presigned URL
+ * menggunakan hanya header yang dikembalikan server (tanpa header Authorization aplikasi).
  */
 export async function uploadFileViaPresignedUrl(input: {
   file: File;
-  folder: string;
+  purpose: PresignUploadPurpose;
+  projectId?: string | null;
 }): Promise<UploadedMediaAsset> {
-  const contentType = input.file.type || 'application/octet-stream';
+  const isVideo = input.purpose === 'project_video';
+  const contentType = isVideo
+    ? resolveVideoMimeType(input.file)
+    : resolveImageMimeType(input.file);
+
+  if (!contentType) {
+    throw new ApiError({
+      status: 415,
+      code: 'UNSUPPORTED_MEDIA_TYPE',
+      message: isVideo
+        ? 'Format video tidak didukung. Gunakan MP4, WebM, atau MOV.'
+        : 'Format gambar tidak didukung. Gunakan JPG, PNG, atau WebP.',
+    });
+  }
+
+  const maxAllowedBytes = isVideo ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
+  if (input.file.size <= 0 || input.file.size > maxAllowedBytes) {
+    throw new ApiError({
+      status: 413,
+      code: 'PAYLOAD_TOO_LARGE',
+      message: isVideo
+        ? 'Ukuran video melebihi batas maksimal 5 MB.'
+        : 'Ukuran gambar melebihi batas maksimal 3 MB.',
+    });
+  }
+
+  const safeFilename = ensureMatchingExtension(input.file.name, contentType);
   const presigned = await requestPresignedUpload({
-    folder: input.folder,
-    filename: input.file.name,
+    purpose: input.purpose,
+    projectId: input.projectId,
     contentType,
-    fileSize: input.file.size,
+    sizeBytes: input.file.size,
+    filename: safeFilename,
   });
 
   const headers = new Headers(presigned.headers);
@@ -347,7 +502,7 @@ export async function uploadFileViaPresignedUrl(input: {
   let response: Response;
   try {
     response = await fetch(presigned.uploadUrl, {
-      method: 'PUT',
+      method: presigned.method || 'PUT',
       headers,
       body: input.file,
     });
@@ -355,7 +510,8 @@ export async function uploadFileViaPresignedUrl(input: {
     throw new ApiError({
       status: 0,
       code: 'PRESIGNED_UPLOAD_NETWORK_ERROR',
-      message: 'Gagal mengunggah berkas ke penyimpanan media. Periksa koneksi Anda.',
+      message:
+        'Gagal mengunggah berkas ke penyimpanan media. Periksa koneksi atau konfigurasi CORS bucket.',
     });
   }
 
@@ -369,7 +525,6 @@ export async function uploadFileViaPresignedUrl(input: {
 
   return {
     objectKey: presigned.objectKey,
-    publicUrl: presigned.publicUrl,
     contentType,
     sizeBytes: input.file.size,
   };

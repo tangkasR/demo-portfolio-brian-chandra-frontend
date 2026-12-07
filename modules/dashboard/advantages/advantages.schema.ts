@@ -60,11 +60,11 @@ export const advantageFormSchema = z.object({
     .string()
     .trim()
     .min(1, 'Poin keunggulan wajib diisi.')
-    .max(200, 'Poin keunggulan maksimal 200 karakter.'),
+    .max(255, 'Poin keunggulan maksimal 255 karakter.'),
   description: z
     .string()
     .trim()
-    .max(1000, 'Deskripsi keunggulan maksimal 1000 karakter.'),
+    .max(2000, 'Deskripsi keunggulan maksimal 2000 karakter.'),
   sort_order: z.coerce
     .number({ message: 'Urutan harus berupa angka.' })
     .int('Urutan harus berupa bilangan bulat.')

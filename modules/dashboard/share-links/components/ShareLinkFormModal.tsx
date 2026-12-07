@@ -6,6 +6,7 @@ import { Modal } from '@/components/Modal';
 import { StatusBanner } from '@/components/StatusFeedback';
 import { useAdminProjectsQuery } from '@/modules/dashboard/projects/projects.hooks';
 import {
+  getDefaultExpiryDatetimeLocal,
   isoToDatetimeLocalInput,
   shareLinkFormSchema,
   type AdminShareLink,
@@ -44,8 +45,10 @@ function ShareLinkFormBody({
 
   const [clientName, setClientName] = useState(editingItem?.client_name ?? '');
   const [notes, setNotes] = useState(editingItem?.notes ?? '');
-  const [expiresAt, setExpiresAt] = useState(
-    isoToDatetimeLocalInput(editingItem?.expires_at),
+  const [expiresAt, setExpiresAt] = useState(() =>
+    editingItem
+      ? isoToDatetimeLocalInput(editingItem.expires_at)
+      : getDefaultExpiryDatetimeLocal(14),
   );
   const [ipPolicy, setIpPolicy] = useState<IpPolicy>(
     editingItem?.ip_policy ?? 'monitor',
@@ -93,6 +96,17 @@ function ShareLinkFormBody({
       return;
     }
 
+    if (!editingItem) {
+      const parsedDate = new Date(parsed.data.expires_at);
+      if (parsedDate.getTime() <= Date.now()) {
+        setErrors({
+          expires_at:
+            'Tanggal kedaluwarsa tautan baru harus di masa mendatang.',
+        });
+        return;
+      }
+    }
+
     setErrors({});
     onSubmitValues(parsed.data);
   };
@@ -104,7 +118,7 @@ function ShareLinkFormBody({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="share-client-name" className={labelCls}>
-            Nama Klien / Label Tautan
+            Nama Klien / Label Tautan *
           </label>
           <input
             id="share-client-name"
@@ -147,32 +161,28 @@ function ShareLinkFormBody({
       </div>
 
       <div>
-        <div className="mb-1.5 flex items-center justify-between gap-2">
-          <label htmlFor="share-expires-at" className="text-sm font-medium text-ink">
-            Masa Berlaku Utama (Opsional)
-          </label>
-          {expiresAt ? (
-            <button
-              type="button"
-              onClick={() => setExpiresAt('')}
-              disabled={isSubmitting}
-              className="text-xs font-medium text-primary-ink hover:underline"
-            >
-              Hapus batas waktu
-            </button>
-          ) : null}
-        </div>
+        <label htmlFor="share-expires-at" className={labelCls}>
+          Masa Berlaku Utama (Wajib) *
+        </label>
         <input
           id="share-expires-at"
           type="datetime-local"
           value={expiresAt}
-          onChange={(e) => setExpiresAt(e.target.value)}
+          onChange={(e) => {
+            setExpiresAt(e.target.value);
+            if (errors.expires_at) {
+              setErrors((p) => ({ ...p, expires_at: undefined }));
+            }
+          }}
           disabled={isSubmitting}
           className={inputCls}
         />
         <p className={helperTextCls}>
-          Kosongkan bila tautan tidak memiliki tanggal kedaluwarsa otomatis.
+          Tentukan tanggal dan jam berakhirnya akses tautan klien.
         </p>
+        {errors.expires_at ? (
+          <p className={errorCls}>{errors.expires_at}</p>
+        ) : null}
       </div>
 
       <div>
@@ -182,7 +192,12 @@ function ShareLinkFormBody({
         <textarea
           id="share-notes"
           value={notes}
-          onChange={(e) => setNotes(e.target.value)}
+          onChange={(e) => {
+            setNotes(e.target.value);
+            if (errors.notes) {
+              setErrors((p) => ({ ...p, notes: undefined }));
+            }
+          }}
           disabled={isSubmitting}
           placeholder="Catatan khusus pengiriman tautan atau kebutuhan klien..."
           className={textareaCls}
@@ -193,7 +208,11 @@ function ShareLinkFormBody({
       <div className="space-y-2.5 rounded-[var(--radius-sm)] border border-border bg-surface-subtle/40 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-sm font-medium text-ink">
-            Proyek yang Diizinkan ({selectedProjectIds.length} terpilih)
+            Proyek yang Diizinkan (
+            {selectedProjectIds.length === 0
+              ? 'Semua proyek publik'
+              : `${selectedProjectIds.length} terpilih`}
+            )
           </span>
           <div className="flex items-center gap-3 text-xs font-medium">
             <button
@@ -213,10 +232,15 @@ function ShareLinkFormBody({
               disabled={isSubmitting || selectedProjectIds.length === 0}
               className="text-ink-muted hover:text-ink disabled:opacity-50"
             >
-              Kosongkan
+              Semua Proyek Publik
             </button>
           </div>
         </div>
+
+        <p className={helperTextCls}>
+          Kosongkan pilihan untuk mengizinkan semua proyek yang berstatus Publik,
+          atau centang proyek tertentu saja.
+        </p>
 
         {loadingProjects ? (
           <p className="text-xs text-ink-muted">Memuat daftar proyek...</p>
@@ -250,7 +274,7 @@ function ShareLinkFormBody({
                       {project.title}
                     </span>
                     <span className="block text-[11px] text-ink-muted">
-                      {project.project_images.length} foto
+                      {project.is_published ? 'Publik' : 'Draf'}
                       {project.video_url ? ' • Video' : ''}
                     </span>
                   </span>

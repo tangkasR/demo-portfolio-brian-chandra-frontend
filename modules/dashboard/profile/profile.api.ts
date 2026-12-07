@@ -1,36 +1,54 @@
-import { apiRequest } from '@/lib/api-client';
+import { apiRequest, isApiError } from '@/lib/api-client';
 import {
   adminProfileEnvelopeSchema,
   type AdminProfile,
   type ProfileFormValues,
 } from '@/modules/dashboard/profile/profile.schema';
-import { uploadAdminImageFile } from '@/utils/image-validation';
+import {
+  processImageForUpload,
+  uploadFileViaPresignedUrl,
+} from '@/utils/media-processor';
 
 function nullableTrimmed(value: string): string | null {
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
 }
 
+export interface UpsertProfileInput {
+  values: ProfileFormValues;
+  imageFile?: File | null;
+  removeProfileImage?: boolean;
+}
+
 export async function fetchAdminProfile(
   signal?: AbortSignal,
-): Promise<AdminProfile> {
-  return apiRequest('/api/public/profile', {
-    method: 'GET',
-    cache: 'no-store',
-    signal,
-    schema: adminProfileEnvelopeSchema,
-  });
+): Promise<AdminProfile | null> {
+  try {
+    return await apiRequest('/api/public/profile', {
+      method: 'GET',
+      cache: 'no-store',
+      signal,
+      schema: adminProfileEnvelopeSchema,
+    });
+  } catch (error) {
+    if (isApiError(error) && error.status === 404) {
+      return null;
+    }
+    throw error;
+  }
 }
 
 export async function upsertAdminProfile(
-  values: ProfileFormValues,
+  input: UpsertProfileInput,
 ): Promise<AdminProfile> {
-  const payload = {
-    brand_name: values.brand_name.trim(),
+  const { values, imageFile, removeProfileImage } = input;
+
+  const payload: Record<string, unknown> = {
+    brand_name: nullableTrimmed(values.brand_name),
     full_name: values.full_name.trim(),
     tagline: nullableTrimmed(values.tagline),
-    bio: nullableTrimmed(values.bio),
-    email: nullableTrimmed(values.email),
+    bio: values.bio.trim(),
+    email: values.email.trim(),
     phone_whatsapp: nullableTrimmed(values.phone_whatsapp),
     city: nullableTrimmed(values.city),
     instagram_url: nullableTrimmed(values.instagram_url),
@@ -38,20 +56,26 @@ export async function upsertAdminProfile(
     tiktok_url: nullableTrimmed(values.tiktok_url),
   };
 
+  if (imageFile) {
+    const processed = await processImageForUpload(imageFile, {
+      maxDimension: 1600,
+      applyWatermark: false,
+    });
+    const uploaded = await uploadFileViaPresignedUrl({
+      file: processed.file,
+      purpose: 'profile',
+    });
+    payload.profile_image_object_key = uploaded.objectKey;
+    payload.profile_image_width = processed.width;
+    payload.profile_image_height = processed.height;
+  } else if (removeProfileImage) {
+    payload.remove_profile_image = true;
+  }
+
   return apiRequest('/api/admin/profile', {
     method: 'PUT',
     body: payload,
     auth: true,
     schema: adminProfileEnvelopeSchema,
   });
-}
-
-export async function uploadAdminProfileImage(
-  file: File,
-): Promise<AdminProfile> {
-  return uploadAdminImageFile(
-    '/api/admin/profile/image',
-    file,
-    adminProfileEnvelopeSchema,
-  );
 }

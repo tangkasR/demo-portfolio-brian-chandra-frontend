@@ -1,8 +1,4 @@
-import {
-  apiRequest,
-  fetchAdminWithPublicFallback,
-  isApiError,
-} from '@/lib/api-client';
+import { apiRequest, fetchAdminWithPublicFallback } from '@/lib/api-client';
 import {
   adminAdvantagesEnvelopeSchema,
   adminSingleAdvantageEnvelopeSchema,
@@ -68,43 +64,9 @@ export async function reorderAdminAdvantages(
     sort_order: idx + 1,
   }));
 
-  try {
-    await apiRequest('/api/admin/advantages/reorder', {
-      method: 'PUT',
-      body: { items: payloadItems, ordered_ids: orderedItems.map((i) => i.id) },
-      auth: true,
-    });
-    return;
-  } catch (error) {
-    if (isApiError(error) && error.status === 405) {
-      try {
-        await apiRequest('/api/admin/advantages/reorder', {
-          method: 'PATCH',
-          body: { items: payloadItems, ordered_ids: orderedItems.map((i) => i.id) },
-          auth: true,
-        });
-        return;
-      } catch (patchError) {
-        if (!isApiError(patchError) || (patchError.status !== 404 && patchError.status !== 405)) {
-          throw patchError;
-        }
-      }
-    } else if (!isApiError(error) || (error.status !== 404 && error.status !== 400)) {
-      throw error;
-    }
-  }
-
-  await Promise.all(
-    orderedItems.map((item, idx) =>
-      updateAdminAdvantage({
-        id: item.id,
-        values: {
-          point_text: item.point_text,
-          description: item.description ?? '',
-          sort_order: idx + 1,
-          is_active: item.is_active,
-        },
-      }),
-    ),
-  );
+  await apiRequest('/api/admin/advantages/reorder', {
+    method: 'PATCH',
+    body: { items: payloadItems },
+    auth: true,
+  });
 }

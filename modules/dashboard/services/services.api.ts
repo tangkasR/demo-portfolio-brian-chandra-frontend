@@ -9,7 +9,7 @@ import {
 function buildServicePayload(values: ServiceFormValues) {
   return {
     title: values.title.trim(),
-    description: values.description.trim() || null,
+    description: values.description.trim(),
     sort_order: values.sort_order,
     is_active: values.is_active,
   };

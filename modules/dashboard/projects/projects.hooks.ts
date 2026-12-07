@@ -5,16 +5,18 @@ import { QUERY_GC_TIME, QUERY_STALE_TIME } from '@/lib/query-provider';
 import {
   createAdminProject,
   deleteAdminProject,
+  deleteAdminProjectCover,
+  deleteAdminProjectVideo,
   deleteProjectGalleryImage,
-  deleteProjectVideo,
   fetchAdminProjects,
   fetchProjectImages,
   updateAdminProject,
   updateProjectGalleryImage,
-  uploadProjectCover,
-  uploadProjectGalleryImage,
-  uploadProjectVideo,
+  uploadProjectGalleryImagesBatch,
+  type BatchGalleryUploadResult,
+  type SaveProjectInput,
 } from '@/modules/dashboard/projects/projects.api';
+import type { AdminProject } from '@/modules/dashboard/projects/projects.schema';
 
 export const projectsKeys = {
   all: ['admin', 'projects'] as const,
@@ -55,15 +57,16 @@ export function useProjectImagesQuery(projectId: string | null) {
 
 export function useCreateProjectMutation() {
   const queryClient = useQueryClient();
-  return useMutation({
+  return useMutation<AdminProject, Error, SaveProjectInput>({
     mutationFn: createAdminProject,
-    onSuccess: () => invalidateProjectRelatedQueries(queryClient),
+    onSuccess: (created) =>
+      invalidateProjectRelatedQueries(queryClient, created.id),
   });
 }
 
 export function useUpdateProjectMutation() {
   const queryClient = useQueryClient();
-  return useMutation({
+  return useMutation<AdminProject, Error, { id: string } & SaveProjectInput>({
     mutationFn: updateAdminProject,
     onSuccess: (updated) =>
       invalidateProjectRelatedQueries(queryClient, updated.id),
@@ -78,37 +81,38 @@ export function useDeleteProjectMutation() {
   });
 }
 
-export function useUploadProjectCoverMutation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: uploadProjectCover,
-    onSuccess: (_, variables) =>
-      invalidateProjectRelatedQueries(queryClient, variables.projectId),
-  });
-}
-
-export function useUploadProjectVideoMutation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: uploadProjectVideo,
-    onSuccess: (_, variables) =>
-      invalidateProjectRelatedQueries(queryClient, variables.projectId),
-  });
-}
-
 export function useDeleteProjectVideoMutation() {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: deleteProjectVideo,
-    onSuccess: (_, projectId) =>
-      invalidateProjectRelatedQueries(queryClient, projectId),
+  return useMutation<AdminProject, Error, AdminProject>({
+    mutationFn: deleteAdminProjectVideo,
+    onSuccess: (updated) =>
+      invalidateProjectRelatedQueries(queryClient, updated.id),
   });
 }
 
-export function useUploadProjectGalleryImageMutation() {
+export function useDeleteProjectCoverMutation() {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: uploadProjectGalleryImage,
+  return useMutation<AdminProject, Error, AdminProject>({
+    mutationFn: deleteAdminProjectCover,
+    onSuccess: (updated) =>
+      invalidateProjectRelatedQueries(queryClient, updated.id),
+  });
+}
+
+export function useUploadProjectGalleryImagesMutation() {
+  const queryClient = useQueryClient();
+  return useMutation<
+    BatchGalleryUploadResult,
+    Error,
+    {
+      projectId: string;
+      files: File[];
+      applyWatermark: boolean;
+      baseSortOrder: number;
+      onProgress?: (current: number, total: number) => void;
+    }
+  >({
+    mutationFn: uploadProjectGalleryImagesBatch,
     onSuccess: (_, variables) =>
       invalidateProjectRelatedQueries(queryClient, variables.projectId),
   });

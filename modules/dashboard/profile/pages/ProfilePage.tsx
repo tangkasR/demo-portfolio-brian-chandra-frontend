@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import Image from 'next/image';
-import { Loader2, Save, Upload } from 'lucide-react';
+import { Loader2, Save, Trash2, Upload } from 'lucide-react';
 import {
   DashboardListSkeleton,
   StatusBanner,
@@ -10,7 +10,6 @@ import {
 import { isApiError } from '@/lib/api-client';
 import {
   useAdminProfileQuery,
-  useUploadProfileImageMutation,
   useUpsertProfileMutation,
 } from '@/modules/dashboard/profile/profile.hooks';
 import {
@@ -19,6 +18,7 @@ import {
   type ProfileFormValues,
 } from '@/modules/dashboard/profile/profile.schema';
 import {
+  buttonDangerSubtleCls,
   buttonPrimaryCls,
   buttonSecondaryCls,
   errorCls,
@@ -29,7 +29,7 @@ import {
 } from '@/utils/form-styles';
 import { validateImageFile } from '@/utils/image-validation';
 
-function mapProfileToFormValues(profile?: AdminProfile): ProfileFormValues {
+function mapProfileToFormValues(profile?: AdminProfile | null): ProfileFormValues {
   return {
     brand_name: profile?.brand_name ?? '',
     full_name: profile?.full_name ?? '',
@@ -44,9 +44,8 @@ function mapProfileToFormValues(profile?: AdminProfile): ProfileFormValues {
   };
 }
 
-function ProfileFormEditor({ profile }: { profile?: AdminProfile }) {
+function ProfileFormEditor({ profile }: { profile?: AdminProfile | null }) {
   const upsertMutation = useUpsertProfileMutation();
-  const uploadMutation = useUploadProfileImageMutation();
 
   const [values, setValues] = useState<ProfileFormValues>(() =>
     mapProfileToFormValues(profile),
@@ -62,6 +61,9 @@ function ProfileFormEditor({ profile }: { profile?: AdminProfile }) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
+  const [pendingAction, setPendingAction] = useState<
+    'save' | 'upload_image' | 'remove_image' | null
+  >(null);
 
   useEffect(() => {
     return () => {
@@ -79,6 +81,24 @@ function ProfileFormEditor({ profile }: { profile?: AdminProfile }) {
     if (feedback) {
       setFeedback(null);
     }
+  };
+
+  const validateProfileFields = (): ProfileFormValues | null => {
+    const parsed = profileFormSchema.safeParse(values);
+    if (!parsed.success) {
+      const nextErrors: Partial<Record<keyof ProfileFormValues, string>> = {};
+      for (const issue of parsed.error.issues) {
+        const key = issue.path[0] as keyof ProfileFormValues | undefined;
+        if (key && !nextErrors[key]) {
+          nextErrors[key] = issue.message;
+        }
+      }
+      setFieldErrors(nextErrors);
+      return null;
+    }
+
+    setFieldErrors({});
+    return parsed.data;
   };
 
   const handleFileSelect = (event: ChangeEvent<HTMLInputElement>) => {
@@ -108,39 +128,82 @@ function ProfileFormEditor({ profile }: { profile?: AdminProfile }) {
       return;
     }
 
-    uploadMutation.mutate(selectedFile, {
-      onSuccess: () => {
-        setSelectedFile(null);
-        setPreviewUrl(null);
-        setImageError(null);
-        setFeedback({
-          variant: 'success',
-          message: 'Foto profil berhasil diperbarui.',
-        });
+    const validValues = validateProfileFields();
+    if (!validValues) {
+      setFeedback({
+        variant: 'error',
+        message:
+          'Lengkapi Nama Lengkap, Biografi Singkat, dan Email Kontak sebelum mengunggah foto profil.',
+      });
+      return;
+    }
+
+    setPendingAction('upload_image');
+    upsertMutation.mutate(
+      { values: validValues, imageFile: selectedFile },
+      {
+        onSuccess: () => {
+          setPendingAction(null);
+          setSelectedFile(null);
+          setPreviewUrl(null);
+          setImageError(null);
+          setFeedback({
+            variant: 'success',
+            message: 'Foto profil berhasil diunggah dan disimpan.',
+          });
+        },
+        onError: (err) => {
+          setPendingAction(null);
+          setImageError(
+            isApiError(err)
+              ? err.message
+              : 'Gagal mengunggah foto profil. Silakan coba lagi.',
+          );
+        },
       },
-      onError: (err) => {
-        setImageError(
-          isApiError(err)
-            ? err.message
-            : 'Gagal mengunggah foto profil. Silakan coba lagi.',
-        );
+    );
+  };
+
+  const handleRemoveExistingImage = () => {
+    const validValues = validateProfileFields();
+    if (!validValues) {
+      setFeedback({
+        variant: 'error',
+        message:
+          'Lengkapi isian profil wajib terlebih dahulu sebelum menghapus foto profil.',
+      });
+      return;
+    }
+
+    setPendingAction('remove_image');
+    upsertMutation.mutate(
+      { values: validValues, removeProfileImage: true },
+      {
+        onSuccess: () => {
+          setPendingAction(null);
+          setSelectedFile(null);
+          setPreviewUrl(null);
+          setImageError(null);
+          setFeedback({
+            variant: 'success',
+            message: 'Foto profil berhasil dihapus.',
+          });
+        },
+        onError: (err) => {
+          setPendingAction(null);
+          setImageError(
+            isApiError(err) ? err.message : 'Gagal menghapus foto profil.',
+          );
+        },
       },
-    });
+    );
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const parsed = profileFormSchema.safeParse(values);
-    if (!parsed.success) {
-      const nextErrors: Partial<Record<keyof ProfileFormValues, string>> = {};
-      for (const issue of parsed.error.issues) {
-        const key = issue.path[0] as keyof ProfileFormValues | undefined;
-        if (key && !nextErrors[key]) {
-          nextErrors[key] = issue.message;
-        }
-      }
-      setFieldErrors(nextErrors);
+    const validValues = validateProfileFields();
+    if (!validValues) {
       setFeedback({
         variant: 'error',
         message: 'Periksa kembali isian formulir yang masih belum valid.',
@@ -148,25 +211,41 @@ function ProfileFormEditor({ profile }: { profile?: AdminProfile }) {
       return;
     }
 
-    setFieldErrors({});
-    upsertMutation.mutate(parsed.data, {
-      onSuccess: () => {
-        setFeedback({
-          variant: 'success',
-          message: 'Informasi profil studio berhasil disimpan.',
-        });
+    setPendingAction('save');
+    upsertMutation.mutate(
+      {
+        values: validValues,
+        imageFile: selectedFile,
       },
-      onError: (err) => {
-        setFeedback({
-          variant: 'error',
-          message: isApiError(err)
-            ? err.message
-            : 'Gagal menyimpan informasi profil.',
-        });
+      {
+        onSuccess: () => {
+          setPendingAction(null);
+          if (selectedFile) {
+            setSelectedFile(null);
+            setPreviewUrl(null);
+            setImageError(null);
+          }
+          setFeedback({
+            variant: 'success',
+            message: selectedFile
+              ? 'Informasi profil studio dan foto profil berhasil disimpan.'
+              : 'Informasi profil studio berhasil disimpan.',
+          });
+        },
+        onError: (err) => {
+          setPendingAction(null);
+          setFeedback({
+            variant: 'error',
+            message: isApiError(err)
+              ? err.message
+              : 'Gagal menyimpan informasi profil.',
+          });
+        },
       },
-    });
+    );
   };
 
+  const isMutating = upsertMutation.isPending;
   const displayedImageUrl = previewUrl || profile?.profile_image_url || null;
 
   return (
@@ -211,14 +290,14 @@ function ProfileFormEditor({ profile }: { profile?: AdminProfile }) {
 
           <div className="space-y-3">
             <label htmlFor="profile-image-input" className={labelCls}>
-              Pilih foto baru (JPG, PNG, WebP — maks. 5 MB)
+              Pilih foto baru (JPG, PNG, WebP — otomatis &le; 3 MB)
             </label>
             <input
               id="profile-image-input"
               type="file"
               accept="image/jpeg,image/png,image/webp"
               onChange={handleFileSelect}
-              disabled={uploadMutation.isPending}
+              disabled={isMutating}
               className="block w-full cursor-pointer text-xs text-ink-muted file:mr-3 file:cursor-pointer file:rounded-[var(--radius-sm)] file:border file:border-border-strong file:bg-surface-subtle file:px-3 file:py-2 file:text-xs file:font-medium file:text-ink hover:file:bg-border/40"
             />
             {imageError ? <p className={errorCls}>{imageError}</p> : null}
@@ -227,10 +306,10 @@ function ProfileFormEditor({ profile }: { profile?: AdminProfile }) {
               <button
                 type="button"
                 onClick={handleUploadImage}
-                disabled={!selectedFile || uploadMutation.isPending}
+                disabled={!selectedFile || isMutating}
                 className={`${buttonPrimaryCls} w-full`}
               >
-                {uploadMutation.isPending ? (
+                {isMutating && pendingAction === 'upload_image' ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                     <span>Mengunggah Foto...</span>
@@ -251,10 +330,29 @@ function ProfileFormEditor({ profile }: { profile?: AdminProfile }) {
                     setPreviewUrl(null);
                     setImageError(null);
                   }}
-                  disabled={uploadMutation.isPending}
+                  disabled={isMutating}
                   className={`${buttonSecondaryCls} w-full`}
                 >
                   Batalkan Pilihan
+                </button>
+              ) : profile?.profile_image_url ? (
+                <button
+                  type="button"
+                  onClick={handleRemoveExistingImage}
+                  disabled={isMutating}
+                  className={`${buttonDangerSubtleCls} w-full`}
+                >
+                  {isMutating && pendingAction === 'remove_image' ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      <span>Menghapus Foto...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      <span>Hapus Foto Profil</span>
+                    </>
+                  )}
                 </button>
               ) : null}
             </div>
@@ -269,7 +367,7 @@ function ProfileFormEditor({ profile }: { profile?: AdminProfile }) {
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div>
                 <label htmlFor="brand_name" className={labelCls}>
-                  Nama Brand
+                  Nama Brand (Opsional)
                 </label>
                 <input
                   id="brand_name"
@@ -277,7 +375,7 @@ function ProfileFormEditor({ profile }: { profile?: AdminProfile }) {
                   type="text"
                   value={values.brand_name}
                   onChange={(e) => handleFieldChange('brand_name', e.target.value)}
-                  disabled={upsertMutation.isPending}
+                  disabled={isMutating}
                   placeholder="Contoh: Brian"
                   className={inputCls}
                 />
@@ -288,7 +386,7 @@ function ProfileFormEditor({ profile }: { profile?: AdminProfile }) {
 
               <div>
                 <label htmlFor="full_name" className={labelCls}>
-                  Nama Lengkap
+                  Nama Lengkap *
                 </label>
                 <input
                   id="full_name"
@@ -296,7 +394,7 @@ function ProfileFormEditor({ profile }: { profile?: AdminProfile }) {
                   type="text"
                   value={values.full_name}
                   onChange={(e) => handleFieldChange('full_name', e.target.value)}
-                  disabled={upsertMutation.isPending}
+                  disabled={isMutating}
                   placeholder="Contoh: Brian Chandra"
                   className={inputCls}
                 />
@@ -316,7 +414,7 @@ function ProfileFormEditor({ profile }: { profile?: AdminProfile }) {
                 type="text"
                 value={values.tagline}
                 onChange={(e) => handleFieldChange('tagline', e.target.value)}
-                disabled={upsertMutation.isPending}
+                disabled={isMutating}
                 placeholder="Contoh: Event & Wedding Photographer"
                 className={inputCls}
               />
@@ -327,14 +425,14 @@ function ProfileFormEditor({ profile }: { profile?: AdminProfile }) {
 
             <div>
               <label htmlFor="bio" className={labelCls}>
-                Biografi Singkat
+                Biografi Singkat *
               </label>
               <textarea
                 id="bio"
                 name="bio"
                 value={values.bio}
                 onChange={(e) => handleFieldChange('bio', e.target.value)}
-                disabled={upsertMutation.isPending}
+                disabled={isMutating}
                 placeholder="Ceritakan pendekatan editorial fotografi Anda..."
                 className={textareaCls}
               />
@@ -346,7 +444,7 @@ function ProfileFormEditor({ profile }: { profile?: AdminProfile }) {
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
               <div>
                 <label htmlFor="email" className={labelCls}>
-                  Email Kontak
+                  Email Kontak *
                 </label>
                 <input
                   id="email"
@@ -354,7 +452,7 @@ function ProfileFormEditor({ profile }: { profile?: AdminProfile }) {
                   type="email"
                   value={values.email}
                   onChange={(e) => handleFieldChange('email', e.target.value)}
-                  disabled={upsertMutation.isPending}
+                  disabled={isMutating}
                   placeholder="nama@domain.com"
                   className={inputCls}
                 />
@@ -375,7 +473,7 @@ function ProfileFormEditor({ profile }: { profile?: AdminProfile }) {
                   onChange={(e) =>
                     handleFieldChange('phone_whatsapp', e.target.value)
                   }
-                  disabled={upsertMutation.isPending}
+                  disabled={isMutating}
                   placeholder="6281234567890"
                   className={inputCls}
                 />
@@ -395,7 +493,7 @@ function ProfileFormEditor({ profile }: { profile?: AdminProfile }) {
                   type="text"
                   value={values.city}
                   onChange={(e) => handleFieldChange('city', e.target.value)}
-                  disabled={upsertMutation.isPending}
+                  disabled={isMutating}
                   placeholder="Yogyakarta"
                   className={inputCls}
                 />
@@ -418,7 +516,7 @@ function ProfileFormEditor({ profile }: { profile?: AdminProfile }) {
                   onChange={(e) =>
                     handleFieldChange('instagram_url', e.target.value)
                   }
-                  disabled={upsertMutation.isPending}
+                  disabled={isMutating}
                   placeholder="https://instagram.com/..."
                   className={inputCls}
                 />
@@ -437,7 +535,7 @@ function ProfileFormEditor({ profile }: { profile?: AdminProfile }) {
                   type="url"
                   value={values.youtube_url}
                   onChange={(e) => handleFieldChange('youtube_url', e.target.value)}
-                  disabled={upsertMutation.isPending}
+                  disabled={isMutating}
                   placeholder="https://youtube.com/..."
                   className={inputCls}
                 />
@@ -456,7 +554,7 @@ function ProfileFormEditor({ profile }: { profile?: AdminProfile }) {
                   type="url"
                   value={values.tiktok_url}
                   onChange={(e) => handleFieldChange('tiktok_url', e.target.value)}
-                  disabled={upsertMutation.isPending}
+                  disabled={isMutating}
                   placeholder="https://tiktok.com/@..."
                   className={inputCls}
                 />
@@ -469,10 +567,10 @@ function ProfileFormEditor({ profile }: { profile?: AdminProfile }) {
             <div className="flex justify-end border-t border-border pt-5">
               <button
                 type="submit"
-                disabled={upsertMutation.isPending}
+                disabled={isMutating}
                 className={`${buttonPrimaryCls} w-full sm:w-auto`}
               >
-                {upsertMutation.isPending ? (
+                {isMutating && pendingAction === 'save' ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                     <span>Menyimpan Profil...</span>

@@ -16,7 +16,6 @@ import {
   useCreateGearMutation,
   useDeleteGearMutation,
   useUpdateGearMutation,
-  useUploadGearImageMutation,
 } from '@/modules/dashboard/gears/gears.hooks';
 import type {
   AdminGear,
@@ -33,7 +32,6 @@ export function GearsPage() {
     useAdminGearsQuery();
   const createMutation = useCreateGearMutation();
   const updateMutation = useUpdateGearMutation();
-  const uploadMutation = useUploadGearImageMutation();
   const deleteMutation = useDeleteGearMutation();
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -67,26 +65,21 @@ export function GearsPage() {
     setModalError(null);
 
     try {
-      const savedGear = editingItem
-        ? await updateMutation.mutateAsync({ id: editingItem.id, values })
-        : await createMutation.mutateAsync(values);
-
-      if (imageFile) {
-        try {
-          await uploadMutation.mutateAsync({ id: savedGear.id, file: imageFile });
-        } catch (uploadErr) {
-          setModalOpen(false);
-          setEditingItem(null);
-          setFeedback({
-            variant: 'warning',
-            message: `Perangkat "${savedGear.title}" tersimpan, namun foto gagal diunggah: ${
-              isApiError(uploadErr)
-                ? uploadErr.message
-                : 'terjadi kendala saat mengunggah gambar.'
-            }`,
-          });
+      if (editingItem) {
+        await updateMutation.mutateAsync({
+          id: editingItem.id,
+          values,
+          imageFile,
+        });
+      } else {
+        if (!imageFile) {
+          setModalError('Foto perangkat wajib dipilih saat menambahkan perangkat baru.');
           return;
         }
+        await createMutation.mutateAsync({
+          values,
+          imageFile,
+        });
       }
 
       setModalOpen(false);
@@ -129,10 +122,7 @@ export function GearsPage() {
   const nextSortOrder =
     gears.length > 0 ? Math.max(...gears.map((g) => g.sort_order)) + 1 : 1;
 
-  const isSubmitting =
-    createMutation.isPending ||
-    updateMutation.isPending ||
-    uploadMutation.isPending;
+  const isSubmitting = createMutation.isPending || updateMutation.isPending;
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">

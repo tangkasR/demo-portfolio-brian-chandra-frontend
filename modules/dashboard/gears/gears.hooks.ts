@@ -7,8 +7,10 @@ import {
   deleteAdminGear,
   fetchAdminGears,
   updateAdminGear,
-  uploadAdminGearImage,
+  type CreateGearInput,
+  type UpdateGearInput,
 } from '@/modules/dashboard/gears/gears.api';
+import type { AdminGear } from '@/modules/dashboard/gears/gears.schema';
 
 export const gearsKeys = {
   all: ['admin', 'gears'] as const,
@@ -33,7 +35,7 @@ export function useAdminGearsQuery() {
 
 export function useCreateGearMutation() {
   const queryClient = useQueryClient();
-  return useMutation({
+  return useMutation<AdminGear, Error, CreateGearInput>({
     mutationFn: createAdminGear,
     onSuccess: () => invalidateGearRelatedQueries(queryClient),
   });
@@ -41,16 +43,8 @@ export function useCreateGearMutation() {
 
 export function useUpdateGearMutation() {
   const queryClient = useQueryClient();
-  return useMutation({
+  return useMutation<AdminGear, Error, UpdateGearInput>({
     mutationFn: updateAdminGear,
-    onSuccess: () => invalidateGearRelatedQueries(queryClient),
-  });
-}
-
-export function useUploadGearImageMutation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: uploadAdminGearImage,
     onSuccess: () => invalidateGearRelatedQueries(queryClient),
   });
 }

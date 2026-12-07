@@ -3,6 +3,7 @@ import { z } from 'zod';
 const optionalHttpUrlSchema = z
   .string()
   .trim()
+  .max(500, 'Tautan maksimal 500 karakter.')
   .refine(
     (val) => {
       if (!val) return true;
@@ -57,8 +58,7 @@ export const profileFormSchema = z.object({
   brand_name: z
     .string()
     .trim()
-    .min(1, 'Nama brand wajib diisi.')
-    .max(120, 'Nama brand maksimal 120 karakter.'),
+    .max(100, 'Nama brand maksimal 100 karakter.'),
   full_name: z
     .string()
     .trim()
@@ -67,21 +67,22 @@ export const profileFormSchema = z.object({
   tagline: z
     .string()
     .trim()
-    .max(200, 'Tagline maksimal 200 karakter.'),
+    .max(255, 'Tagline maksimal 255 karakter.'),
   bio: z
     .string()
     .trim()
-    .max(2000, 'Bio maksimal 2000 karakter.'),
+    .min(1, 'Biografi singkat wajib diisi.')
+    .max(10000, 'Biografi maksimal 10000 karakter.'),
   email: z
     .string()
     .trim()
-    .refine(
-      (val) => !val || z.string().email().safeParse(val).success,
-      { message: 'Format alamat email tidak valid.' },
-    ),
+    .min(1, 'Email kontak wajib diisi.')
+    .max(150, 'Email maksimal 150 karakter.')
+    .email('Format alamat email tidak valid.'),
   phone_whatsapp: z
     .string()
     .trim()
+    .max(30, 'Nomor WhatsApp maksimal 30 karakter.')
     .refine(
       (val) => {
         if (!val) return true;
@@ -93,7 +94,7 @@ export const profileFormSchema = z.object({
   city: z
     .string()
     .trim()
-    .max(120, 'Kota atau alamat maksimal 120 karakter.'),
+    .max(100, 'Kota maksimal 100 karakter.'),
   instagram_url: optionalHttpUrlSchema,
   youtube_url: optionalHttpUrlSchema,
   tiktok_url: optionalHttpUrlSchema,

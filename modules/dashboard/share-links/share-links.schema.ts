@@ -9,6 +9,7 @@ export type ShareIpStatus = z.infer<typeof shareIpStatusSchema>;
 const rawIpRecordSchema = z
   .object({
     id: z.union([z.string(), z.number()]),
+    share_link_id: z.union([z.string(), z.number()]).optional(),
     ip_address: z.string().optional(),
     ip: z.string().optional(),
     status: z.string().optional(),
@@ -18,6 +19,7 @@ const rawIpRecordSchema = z
     hit_count: z.number().int().nonnegative().optional(),
     user_agent: z.string().nullable().optional(),
     last_user_agent: z.string().nullable().optional(),
+    first_seen_at: z.string().nullable().optional(),
     last_seen_at: z.string().nullable().optional(),
     last_accessed_at: z.string().nullable().optional(),
     expires_at: z.string().nullable().optional(),
@@ -30,6 +32,7 @@ export interface ShareLinkIpRecord {
   status: ShareIpStatus;
   access_count: number;
   user_agent: string | null;
+  first_seen_at: string | null;
   last_seen_at: string | null;
   expires_at: string | null;
 }
@@ -49,6 +52,7 @@ export const shareLinkIpRecordSchema: z.ZodType<ShareLinkIpRecord> =
       access_count:
         item.access_count ?? item.visit_count ?? item.hit_count ?? 1,
       user_agent: item.user_agent ?? item.last_user_agent ?? null,
+      first_seen_at: item.first_seen_at ?? null,
       last_seen_at: item.last_seen_at ?? item.last_accessed_at ?? null,
       expires_at: item.expires_at ?? null,
     };
@@ -57,9 +61,13 @@ export const shareLinkIpRecordSchema: z.ZodType<ShareLinkIpRecord> =
 const rawAccessLogSchema = z
   .object({
     id: z.union([z.string(), z.number()]).optional(),
+    share_link_id: z.union([z.string(), z.number()]).optional(),
     ip_address: z.string().optional(),
     ip: z.string().optional(),
     user_agent: z.string().nullable().optional(),
+    endpoint_accessed: z.string().nullable().optional(),
+    was_blocked: z.boolean().optional(),
+    block_reason: z.string().nullable().optional(),
     status: z.string().nullable().optional(),
     decision: z.string().nullable().optional(),
     result: z.string().nullable().optional(),
@@ -73,23 +81,38 @@ export interface ShareAccessLog {
   id: string;
   ip_address: string;
   user_agent: string | null;
-  status: string;
+  endpoint_accessed: string | null;
+  was_blocked: boolean;
+  block_reason: string | null;
+  status: 'blocked' | 'allowed';
   reason: string | null;
   accessed_at: string | null;
 }
 
 export const shareAccessLogSchema: z.ZodType<ShareAccessLog> =
-  rawAccessLogSchema.transform((item) => ({
-    id:
-      item.id !== undefined
-        ? String(item.id)
-        : `${item.ip_address ?? item.ip ?? 'ip'}-${item.accessed_at ?? item.created_at ?? 'log'}`,
-    ip_address: item.ip_address || item.ip || '-',
-    user_agent: item.user_agent ?? null,
-    status: item.status ?? item.decision ?? item.result ?? 'allowed',
-    reason: item.reason ?? null,
-    accessed_at: item.accessed_at ?? item.created_at ?? null,
-  }));
+  rawAccessLogSchema.transform((item) => {
+    const rawStatus = (item.status ?? item.decision ?? item.result ?? '').toLowerCase();
+    const wasBlocked =
+      item.was_blocked !== undefined
+        ? item.was_blocked
+        : rawStatus.includes('block') || rawStatus.includes('deny') || rawStatus.includes('expir');
+    const blockReason = item.block_reason ?? item.reason ?? null;
+
+    return {
+      id:
+        item.id !== undefined
+          ? String(item.id)
+          : `${item.ip_address ?? item.ip ?? 'ip'}-${item.accessed_at ?? item.created_at ?? 'log'}`,
+      ip_address: item.ip_address || item.ip || '-',
+      user_agent: item.user_agent ?? null,
+      endpoint_accessed: item.endpoint_accessed ?? null,
+      was_blocked: wasBlocked,
+      block_reason: blockReason,
+      status: wasBlocked ? 'blocked' : 'allowed',
+      reason: blockReason,
+      accessed_at: item.accessed_at ?? item.created_at ?? null,
+    };
+  });
 
 const rawShareLinkSchema = z
   .object({
@@ -113,6 +136,7 @@ const rawShareLinkSchema = z
     total_access_count: z.number().int().nonnegative().optional(),
     has_multi_ip_warning: z.boolean().optional(),
     multi_ip_warning: z.boolean().optional(),
+    ip_rules: z.array(shareLinkIpRecordSchema).optional(),
     ips: z.array(shareLinkIpRecordSchema).optional(),
     ip_logs: z.array(shareLinkIpRecordSchema).optional(),
     access_logs: z.array(shareAccessLogSchema).optional(),
@@ -142,7 +166,7 @@ export interface AdminShareLink {
 
 export const adminShareLinkSchema: z.ZodType<AdminShareLink> =
   rawShareLinkSchema.transform((item) => {
-    const ips = item.ips ?? item.ip_logs ?? [];
+    const ips = item.ip_rules ?? item.ips ?? item.ip_logs ?? [];
     const accessLogs = item.access_logs ?? item.logs ?? [];
     const uniqueIpCount = item.unique_ip_count ?? item.ip_count ?? ips.length;
     const hasMultiIpWarning = Boolean(
@@ -167,7 +191,9 @@ export const adminShareLinkSchema: z.ZodType<AdminShareLink> =
       unique_ip_count: uniqueIpCount,
       total_access_count:
         item.total_access_count ??
-        ips.reduce((acc, ip) => acc + ip.access_count, 0),
+        (accessLogs.length > 0
+          ? accessLogs.length
+          : ips.reduce((acc, ip) => acc + ip.access_count, 0)),
       has_multi_ip_warning: hasMultiIpWarning,
       ips,
       access_logs: accessLogs,
@@ -227,13 +253,17 @@ export const shareLinkFormSchema = z.object({
     .trim()
     .min(1, 'Nama klien wajib diisi.')
     .max(150, 'Nama klien maksimal 150 karakter.'),
-  notes: z.string().trim().max(1000, 'Catatan maksimal 1000 karakter.'),
-  expires_at: z.string().trim(),
+  notes: z.string().trim().max(2000, 'Catatan maksimal 2000 karakter.'),
+  expires_at: z
+    .string()
+    .trim()
+    .min(1, 'Tanggal dan waktu kedaluwarsa wajib diisi.')
+    .refine((val) => !Number.isNaN(new Date(val).getTime()), {
+      message: 'Format tanggal kedaluwarsa tidak valid.',
+    }),
   ip_policy: ipPolicySchema,
   is_active: z.boolean(),
-  allowed_project_ids: z
-    .array(z.string())
-    .min(1, 'Pilih minimal 1 proyek untuk dibagikan pada tautan ini.'),
+  allowed_project_ids: z.array(z.string()),
 });
 
 export type ShareLinkFormValues = z.infer<typeof shareLinkFormSchema>;
@@ -244,6 +274,12 @@ export function isoToDatetimeLocalInput(iso?: string | null): string {
   if (Number.isNaN(date.getTime())) return '';
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+export function getDefaultExpiryDatetimeLocal(daysAhead = 14): string {
+  const target = new Date(Date.now() + daysAhead * 24 * 60 * 60 * 1000);
+  target.setSeconds(0, 0);
+  return isoToDatetimeLocalInput(target.toISOString());
 }
 
 export function datetimeLocalInputToIso(localValue: string): string | null {

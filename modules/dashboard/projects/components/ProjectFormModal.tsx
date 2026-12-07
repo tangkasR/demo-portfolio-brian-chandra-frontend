@@ -30,9 +30,11 @@ interface ProjectFormModalProps {
   editingItem: AdminProject | null;
   defaultSortOrder: number;
   isSubmitting: boolean;
+  isDeletingCover: boolean;
   isDeletingVideo: boolean;
   serverError: string | null;
-  onDeleteExistingVideo: (projectId: string) => void;
+  onDeleteExistingCover: (project: AdminProject) => void;
+  onDeleteExistingVideo: (project: AdminProject) => void;
   onSubmitValues: (input: {
     values: ProjectFormValues;
     coverFile: File | null;
@@ -45,9 +47,11 @@ function ProjectFormBody({
   editingItem,
   defaultSortOrder,
   isSubmitting,
+  isDeletingCover,
   isDeletingVideo,
   serverError,
   onClose,
+  onDeleteExistingCover,
   onDeleteExistingVideo,
   onSubmitValues,
 }: Omit<ProjectFormModalProps, 'isOpen'>) {
@@ -179,6 +183,7 @@ function ProjectFormBody({
 
   const activeCoverUrl = coverPreviewUrl || editingItem?.cover_image_url || null;
   const activeVideoUrl = videoPreviewUrl || editingItem?.video_url || null;
+  const mediaBusy = isSubmitting || isDeletingCover || isDeletingVideo;
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-5">
@@ -187,14 +192,14 @@ function ProjectFormBody({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="project-title" className={labelCls}>
-            Judul Proyek
+            Judul Proyek *
           </label>
           <input
             id="project-title"
             type="text"
             value={title}
             onChange={(e) => handleTitleChange(e.target.value)}
-            disabled={isSubmitting}
+            disabled={mediaBusy}
             placeholder="Contoh: Pernikahan Rina & Dimas"
             className={inputCls}
           />
@@ -203,7 +208,7 @@ function ProjectFormBody({
 
         <div>
           <label htmlFor="project-slug" className={labelCls}>
-            Slug URL
+            Slug URL (Opsional)
           </label>
           <input
             id="project-slug"
@@ -214,8 +219,8 @@ function ProjectFormBody({
               setSlug(e.target.value);
               if (errors.slug) setErrors((p) => ({ ...p, slug: undefined }));
             }}
-            disabled={isSubmitting}
-            placeholder="pernikahan-rina-dimas"
+            disabled={mediaBusy}
+            placeholder="otomatis-dari-judul-jika-kosong"
             className={inputCls}
           />
           {errors.slug ? <p className={errorCls}>{errors.slug}</p> : null}
@@ -235,7 +240,7 @@ function ProjectFormBody({
               setErrors((p) => ({ ...p, description: undefined }));
             }
           }}
-          disabled={isSubmitting}
+          disabled={mediaBusy}
           placeholder="Ceritakan suasana acara, konsep pencahayaan, atau detail liputan..."
           className={textareaCls}
         />
@@ -254,7 +259,7 @@ function ProjectFormBody({
             type="date"
             value={eventDate}
             onChange={(e) => setEventDate(e.target.value)}
-            disabled={isSubmitting}
+            disabled={mediaBusy}
             className={inputCls}
           />
         </div>
@@ -273,7 +278,7 @@ function ProjectFormBody({
                 setErrors((p) => ({ ...p, location: undefined }));
               }
             }}
-            disabled={isSubmitting}
+            disabled={mediaBusy}
             placeholder="Contoh: Yogyakarta"
             className={inputCls}
           />
@@ -296,7 +301,7 @@ function ProjectFormBody({
                 setErrors((p) => ({ ...p, sort_order: undefined }));
               }
             }}
-            disabled={isSubmitting}
+            disabled={mediaBusy}
             className={numberInputCls}
           />
           {errors.sort_order ? (
@@ -311,7 +316,7 @@ function ProjectFormBody({
             type="checkbox"
             checked={isPublished}
             onChange={(e) => setIsPublished(e.target.checked)}
-            disabled={isSubmitting}
+            disabled={mediaBusy}
             className="h-4 w-4 accent-primary"
           />
           <span>Terbitkan ke daftar publik (is_published)</span>
@@ -322,7 +327,7 @@ function ProjectFormBody({
             type="checkbox"
             checked={isFeatured}
             onChange={(e) => setIsFeatured(e.target.checked)}
-            disabled={isSubmitting}
+            disabled={mediaBusy}
             className="h-4 w-4 accent-primary"
           />
           <span>Tandai sebagai Proyek Pilihan (is_featured)</span>
@@ -331,9 +336,22 @@ function ProjectFormBody({
 
       <div className="grid grid-cols-1 gap-5 border-t border-border pt-5 sm:grid-cols-2">
         <div className="space-y-3 rounded-[var(--radius-sm)] border border-border bg-surface-subtle/40 p-4">
-          <label htmlFor="project-cover-input" className={labelCls}>
-            Sampul Proyek (JPG, PNG, WebP)
-          </label>
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="project-cover-input" className={labelCls}>
+              Sampul Proyek (otomatis &le; 3 MB)
+            </label>
+            {editingItem?.cover_image_url && !coverFile ? (
+              <button
+                type="button"
+                onClick={() => onDeleteExistingCover(editingItem)}
+                disabled={mediaBusy}
+                className="inline-flex items-center gap-1 text-xs font-medium text-danger hover:underline disabled:opacity-50"
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{isDeletingCover ? 'Menghapus...' : 'Hapus Sampul'}</span>
+              </button>
+            ) : null}
+          </div>
 
           {activeCoverUrl ? (
             <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[var(--radius-sm)] border border-border bg-surface">
@@ -357,7 +375,7 @@ function ProjectFormBody({
             type="file"
             accept="image/jpeg,image/png,image/webp"
             onChange={handleCoverSelect}
-            disabled={isSubmitting}
+            disabled={mediaBusy}
             className="block w-full cursor-pointer text-xs text-ink-muted file:mr-3 file:cursor-pointer file:rounded-[var(--radius-sm)] file:border file:border-border-strong file:bg-surface file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink"
           />
 
@@ -366,10 +384,10 @@ function ProjectFormBody({
               type="checkbox"
               checked={coverWatermark}
               onChange={(e) => setCoverWatermark(e.target.checked)}
-              disabled={isSubmitting}
+              disabled={mediaBusy}
               className="h-3.5 w-3.5 accent-primary"
             />
-            <span>Terapkan watermark halus (© Brian Chandra)</span>
+            <span>Terapkan watermark halus (&copy; Brian Chandra)</span>
           </label>
 
           {coverError ? <p className={errorCls}>{coverError}</p> : null}
@@ -383,8 +401,8 @@ function ProjectFormBody({
             {editingItem?.video_url && !videoFile ? (
               <button
                 type="button"
-                onClick={() => onDeleteExistingVideo(editingItem.id)}
-                disabled={isSubmitting || isDeletingVideo}
+                onClick={() => onDeleteExistingVideo(editingItem)}
+                disabled={mediaBusy}
                 className="inline-flex items-center gap-1 text-xs font-medium text-danger hover:underline disabled:opacity-50"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -418,7 +436,7 @@ function ProjectFormBody({
             type="file"
             accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
             onChange={handleVideoSelect}
-            disabled={isSubmitting}
+            disabled={mediaBusy}
             className="block w-full cursor-pointer text-xs text-ink-muted file:mr-3 file:cursor-pointer file:rounded-[var(--radius-sm)] file:border file:border-border-strong file:bg-surface file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink"
           />
 
@@ -435,14 +453,14 @@ function ProjectFormBody({
         <button
           type="button"
           onClick={onClose}
-          disabled={isSubmitting}
+          disabled={mediaBusy}
           className={buttonSecondaryCls}
         >
           Batal
         </button>
         <button
           type="submit"
-          disabled={isSubmitting}
+          disabled={mediaBusy}
           className={buttonPrimaryCls}
         >
           {isSubmitting ? (
@@ -467,31 +485,37 @@ export function ProjectFormModal({
   editingItem,
   defaultSortOrder,
   isSubmitting,
+  isDeletingCover,
   isDeletingVideo,
   serverError,
+  onDeleteExistingCover,
   onDeleteExistingVideo,
   onSubmitValues,
 }: ProjectFormModalProps) {
+  const modalBusy = isSubmitting || isDeletingCover || isDeletingVideo;
+
   return (
     <Modal
       isOpen={isOpen}
       onClose={() => {
-        if (!isSubmitting) onClose();
+        if (!modalBusy) onClose();
       }}
       title={editingItem ? 'Ubah Proyek & Media Utama' : 'Tambah Proyek Baru'}
       description="Kelola detail proyek, sampul berwatermark opsional, dan maksimal 1 video highlight (<= 5 MB)."
       size="lg"
-      closeOnBackdrop={!isSubmitting}
-      closeOnEscape={!isSubmitting}
+      closeOnBackdrop={!modalBusy}
+      closeOnEscape={!modalBusy}
     >
       <ProjectFormBody
         key={editingItem?.id ?? `new-${defaultSortOrder}`}
         editingItem={editingItem}
         defaultSortOrder={defaultSortOrder}
         isSubmitting={isSubmitting}
+        isDeletingCover={isDeletingCover}
         isDeletingVideo={isDeletingVideo}
         serverError={serverError}
         onClose={onClose}
+        onDeleteExistingCover={onDeleteExistingCover}
         onDeleteExistingVideo={onDeleteExistingVideo}
         onSubmitValues={onSubmitValues}
       />

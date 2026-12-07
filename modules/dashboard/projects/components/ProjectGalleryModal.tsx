@@ -15,7 +15,7 @@ import {
   useDeleteProjectGalleryImageMutation,
   useProjectImagesQuery,
   useUpdateProjectGalleryImageMutation,
-  useUploadProjectGalleryImageMutation,
+  useUploadProjectGalleryImagesMutation,
 } from '@/modules/dashboard/projects/projects.hooks';
 import {
   projectImageEditSchema,
@@ -177,7 +177,7 @@ export function ProjectGalleryModal({
   const projectId = project?.id ?? null;
   const { data: images = [], isLoading, isError, error, refetch } =
     useProjectImagesQuery(projectId);
-  const uploadMutation = useUploadProjectGalleryImageMutation();
+  const uploadMutation = useUploadProjectGalleryImagesMutation();
   const deleteMutation = useDeleteProjectGalleryImageMutation();
 
   const [applyWatermark, setApplyWatermark] = useState(true);
@@ -223,45 +223,44 @@ export function ProjectGalleryModal({
         ? Math.max(...images.map((img) => img.sort_order)) + 1
         : 1;
 
-    let uploadedCount = 0;
-    const failedNames: string[] = [];
+    setUploadProgress(`Mempersiapkan ${validFiles.length} foto galeri...`);
 
-    for (let idx = 0; idx < validFiles.length; idx += 1) {
-      const file = validFiles[idx];
-      setUploadProgress(
-        `Mengoptimalkan & mengunggah foto ${idx + 1} dari ${validFiles.length}...`,
-      );
+    try {
+      const result = await uploadMutation.mutateAsync({
+        projectId: project.id,
+        files: validFiles,
+        applyWatermark,
+        baseSortOrder: baseOrder,
+        onProgress: (current, total) => {
+          setUploadProgress(
+            `Mengoptimalkan & mengunggah foto ${current} dari ${total}...`,
+          );
+        },
+      });
 
-      try {
-        await uploadMutation.mutateAsync({
-          projectId: project.id,
-          file,
-          applyWatermark,
-          sortOrder: baseOrder + idx,
+      const uploadedCount = result.uploaded.length;
+      const combinedIssues = [...rejectedNames, ...result.failed];
+
+      if (combinedIssues.length > 0) {
+        setFeedback({
+          variant: uploadedCount > 0 ? 'warning' : 'error',
+          message: `${uploadedCount} foto berhasil ditambahkan. Kendala: ${combinedIssues.join('; ')}`,
         });
-        uploadedCount += 1;
-      } catch (err) {
-        failedNames.push(
-          `${file.name}: ${isApiError(err) ? err.message : 'gagal diunggah'}`,
-        );
+      } else {
+        setFeedback({
+          variant: 'success',
+          message: `${uploadedCount} foto berhasil dioptimalkan dan ditambahkan ke galeri.`,
+        });
       }
-    }
-
-    setUploadProgress(null);
-
-    if (failedNames.length > 0 || rejectedNames.length > 0) {
+    } catch (err) {
       setFeedback({
-        variant: uploadedCount > 0 ? 'warning' : 'error',
-        message: `${uploadedCount} foto berhasil diunggah. Kendala: ${[
-          ...rejectedNames,
-          ...failedNames,
-        ].join('; ')}`,
+        variant: 'error',
+        message: isApiError(err)
+          ? err.message
+          : 'Gagal mengunggah foto ke galeri proyek.',
       });
-    } else {
-      setFeedback({
-        variant: 'success',
-        message: `${uploadedCount} foto berhasil dioptimalkan dan ditambahkan ke galeri.`,
-      });
+    } finally {
+      setUploadProgress(null);
     }
   };
 
@@ -331,7 +330,7 @@ export function ProjectGalleryModal({
                   disabled={Boolean(uploadProgress)}
                   className="h-4 w-4 accent-primary"
                 />
-                <span>Terapkan watermark halus (© Brian Chandra)</span>
+                <span>Terapkan watermark halus (&copy; Brian Chandra)</span>
               </label>
 
               <label
@@ -363,8 +362,9 @@ export function ProjectGalleryModal({
               />
             </div>
             <p className="text-xs text-ink-muted">
-              Mendukung JPG, PNG, dan WebP. Gambar otomatis diubah ukurannya
-              maksimal 1920px sebelum diunggah melalui presigned URL.
+              Mendukung JPG, PNG, dan WebP (maks. 20 foto per unggahan). Gambar
+              otomatis dioptimalkan maksimal 1920px dan &le; 3 MB sebelum
+              diunggah via presigned URL.
             </p>
           </div>
 
