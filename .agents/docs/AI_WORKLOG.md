@@ -821,3 +821,13 @@ Format tiap entri baru:
   - Menggabungkan efek `SpotlightCard variant="lumen"` + `.pbc-dim-list` dengan **titik fokus AF-lock Warm Champagne bercahaya**, **sudut viewfinder optik** yang baru muncul halus saat hover (`.pbc-viewfinder-corner`), tipografi judul serif lebih tegas (`19px`–`21px`), dan deskripsi utuh (`whitespace-pre-line`, tanpa `line-clamp-3`) agar nyaman dibaca dalam bingkai `<= 100dvh`.
 - **File Diubah:** `modules/public/home/components/AdvantagesSection.tsx`, `.agents/docs/AI_WORKLOG.md`.
 - **Verifikasi:** `STYLE_HITS=0`, `npx tsc --noEmit` lulus, `npm run lint` lulus (0 error/warning), dan `npm run build` lulus penuh (exit code 0, seluruh 15 rute terkompilasi bersih).
+
+
+## [Optical Cursor & Interactive Card Polish] - Penyelarasan Kartu Pendekatan-Layanan & Animasi Kursor/Item Lebih Hidup
+- **Tanggal & Waktu:** 2026-12-08 20:19 WIB
+- **Ringkasan Perubahan:**
+  1. **Kartu Pendekatan = Kartu Layanan:** Menghapus sudut siku `.pbc-viewfinder-corner` pada kartu **Pendekatan di Balik Lensa** (`AdvantagesSection`) dan menyamakan kelas `.pbc-focus-dot` dengan **Layanan** (`ServicesSection`) sehingga kedua section tampil seragam dan bebas garis statis.
+  2. **Sistem Kursor Dual-Velocity & Shutter Press (`BookScrollContainer`):** Memisahkan `.pbc-pointer-dot` (pelacakan instan) dari `.pbc-pointer-reticle` (cincin inersia *lerp* halus `0.17`), menambahkan status `[data-pointer-hover='card']` dengan cincin apertur putar dalam (`pbc-reticle-orbit`), serta efek *shutter press* (`scale(0.76)`) saat klik (`pointerdown`/`pointerup`).
+  3. **Interaksi Item Optical Lumen (`InteractiveSurface` + `globals.css`):** Menambahkan kilau optik diagonal `.pbc-lumen-sheen` yang menyapu saat hover, paralaks magnetik `--card-tx`/`--card-ty` pada judul kartu, gelombang fokus `.pbc-focus-dot::after` (`pbc-af-ping`), efek *rack focus* menjauh pada kartu tetangga (`.pbc-dim-list`), serta *micro-lift* lembut pada pill **Perangkat** (`GearsSection`) sambil sepenuhnya nonaktif di sentuh maupun `prefers-reduced-motion`.
+- **File Diubah:** `components/{BookScrollContainer,InteractiveSurface}.tsx`, `app/globals.css`, `modules/public/home/components/{ServicesSection,AdvantagesSection,GearsSection}.tsx`, `.agents/docs/AI_WORKLOG.md`.
+- **Verifikasi:** `STYLE_HITS=0`, `npx tsc --noEmit` lulus, `npm run lint` lulus (0 error/warning), dan `npm run build` lulus penuh (exit code 0, seluruh 15 rute terkompilasi bersih).

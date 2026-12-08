@@ -373,7 +373,7 @@ export function GearsSection({
                 <ul
                   ref={listRef}
                   onMouseLeave={() => setHoveredTarget(null)}
-                  className="pbc-dim-list -m-1 grid grid-cols-1 gap-2.5 p-1 sm:grid-cols-2 sm:gap-3 lg:block lg:max-h-[60dvh] lg:space-y-2.5 lg:overflow-y-auto lg:pr-1.5 book-reveal book-reveal-delay-1"
+                  className="pbc-dim-list -m-1.5 grid grid-cols-1 gap-2.5 p-1.5 sm:grid-cols-2 sm:gap-3 lg:block lg:max-h-[60dvh] lg:space-y-2.5 lg:overflow-y-auto lg:pr-2 book-reveal book-reveal-delay-1"
                 >
                   {normalizedGears.map((gear) => {
                     const isCategoryActive = activeCategory?.id === gear.id;
@@ -443,7 +443,7 @@ export function GearsSection({
                                       })
                                     }
                                     aria-pressed={isItemActive}
-                                    className={`inline-flex min-h-7 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium transition-[background-color,color,box-shadow,transform] duration-200 sm:text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                                    className={`inline-flex min-h-7 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium transition-[background-color,color,box-shadow,transform] duration-200 hover:-translate-y-0.5 active:scale-[0.97] sm:text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                                       isItemActive
                                         ? 'bg-primary-soft text-primary-ink shadow-[0_0_0_1px_color-mix(in_srgb,var(--pbc-accent)_45%,transparent)]'
                                         : 'bg-canvas/55 text-ink-muted hover:bg-surface hover:text-ink'

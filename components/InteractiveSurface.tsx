@@ -28,6 +28,8 @@ export function SpotlightCard({
     if (isLumen) {
       target.style.setProperty('--card-rx', '0deg');
       target.style.setProperty('--card-ry', '0deg');
+      target.style.setProperty('--card-tx', '0px');
+      target.style.setProperty('--card-ty', '0px');
     }
   };
 
@@ -47,8 +49,10 @@ export function SpotlightCard({
     if (isLumen) {
       const nx = (event.clientX - rect.left) / rect.width - 0.5;
       const ny = (event.clientY - rect.top) / rect.height - 0.5;
-      event.currentTarget.style.setProperty('--card-rx', `${(-ny * 4.4).toFixed(2)}deg`);
-      event.currentTarget.style.setProperty('--card-ry', `${(nx * 4.4).toFixed(2)}deg`);
+      event.currentTarget.style.setProperty('--card-rx', `${(-ny * 6.0).toFixed(2)}deg`);
+      event.currentTarget.style.setProperty('--card-ry', `${(nx * 6.0).toFixed(2)}deg`);
+      event.currentTarget.style.setProperty('--card-tx', `${(nx * 7.0).toFixed(2)}px`);
+      event.currentTarget.style.setProperty('--card-ty', `${(ny * 7.0).toFixed(2)}px`);
     }
   };
 
@@ -59,7 +63,7 @@ export function SpotlightCard({
 
   return (
     <Component
-      data-cursor="interactive"
+      data-cursor={isLumen ? 'card' : 'interactive'}
       data-active-card={active ? 'true' : undefined}
       onPointerMove={handlePointerMove}
       onPointerLeave={(event: PointerEvent<HTMLElement>) =>
@@ -69,6 +73,7 @@ export function SpotlightCard({
       onMouseLeave={handleMouseLeave}
       className={`${isLumen ? 'pbc-lumen-card' : 'pbc-spotlight-card'} ${className}`}
     >
+      {isLumen ? <span aria-hidden="true" className="pbc-lumen-sheen" /> : null}
       {children}
     </Component>
   );

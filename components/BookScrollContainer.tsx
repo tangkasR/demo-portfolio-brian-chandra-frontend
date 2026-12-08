@@ -113,6 +113,7 @@ export function BookScrollContainer({
       if (container) {
         container.dataset.pointerVisible = 'false';
         container.dataset.pointerHover = 'default';
+        container.dataset.pointerPress = 'false';
       }
       return;
     }
@@ -131,8 +132,8 @@ export function BookScrollContainer({
     let rafId: number | null = null;
 
     const tick = () => {
-      currentX += (targetX - currentX) * 0.22;
-      currentY += (targetY - currentY) * 0.22;
+      currentX += (targetX - currentX) * 0.17;
+      currentY += (targetY - currentY) * 0.17;
 
       const width = window.innerWidth || 1;
       const height = window.innerHeight || 1;
@@ -164,6 +165,8 @@ export function BookScrollContainer({
       }
       targetX = event.clientX;
       targetY = event.clientY;
+      container.style.setProperty('--cursor-dot-x', `${event.clientX.toFixed(1)}px`);
+      container.style.setProperty('--cursor-dot-y', `${event.clientY.toFixed(1)}px`);
       container.dataset.pointerVisible = 'true';
 
       const targetEl = event.target as HTMLElement | null;
@@ -172,6 +175,8 @@ export function BookScrollContainer({
       );
       if (cursorTarget?.dataset.cursor === 'media' || cursorTarget?.tagName === 'VIDEO') {
         container.dataset.pointerHover = 'media';
+      } else if (cursorTarget?.dataset.cursor === 'card') {
+        container.dataset.pointerHover = 'card';
       } else if (cursorTarget) {
         container.dataset.pointerHover = 'interactive';
       } else {
@@ -181,14 +186,29 @@ export function BookScrollContainer({
       scheduleTick();
     };
 
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') {
+        return;
+      }
+      container.dataset.pointerPress = 'true';
+    };
+
+    const handlePointerUp = () => {
+      container.dataset.pointerPress = 'false';
+    };
+
     const handlePointerLeave = () => {
       container.dataset.pointerVisible = 'false';
       container.dataset.pointerHover = 'default';
+      container.dataset.pointerPress = 'false';
       container.style.setProperty('--parallax-x', '0');
       container.style.setProperty('--parallax-y', '0');
     };
 
     container.addEventListener('pointermove', handlePointerMove, { passive: true });
+    container.addEventListener('pointerdown', handlePointerDown, { passive: true });
+    container.addEventListener('pointerup', handlePointerUp, { passive: true });
+    container.addEventListener('pointercancel', handlePointerUp, { passive: true });
     container.addEventListener('pointerleave', handlePointerLeave);
 
     return () => {
@@ -196,6 +216,9 @@ export function BookScrollContainer({
         cancelAnimationFrame(rafId);
       }
       container.removeEventListener('pointermove', handlePointerMove);
+      container.removeEventListener('pointerdown', handlePointerDown);
+      container.removeEventListener('pointerup', handlePointerUp);
+      container.removeEventListener('pointercancel', handlePointerUp);
       container.removeEventListener('pointerleave', handlePointerLeave);
     };
   }, [disabled, isDarkOverlay]);
@@ -470,6 +493,7 @@ export function BookScrollContainer({
         inert={disabled}
         data-pointer-visible="false"
         data-pointer-hover="default"
+        data-pointer-press="false"
         data-transitioning="false"
         className="relative h-dvh w-full overflow-hidden bg-canvas text-ink"
       >
@@ -478,6 +502,7 @@ export function BookScrollContainer({
           <>
             <div aria-hidden="true" className="pbc-pointer-aura" />
             <div aria-hidden="true" className="pbc-pointer-reticle" />
+            <div aria-hidden="true" className="pbc-pointer-dot" />
           </>
         ) : null}
 

@@ -108,7 +108,7 @@ export function ServicesSection({
                         <div className="flex items-center gap-2.5">
                           <span
                             aria-hidden="true"
-                            className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent/75 transition-[transform,background-color,box-shadow] duration-300 group-hover:scale-125 group-hover:bg-accent group-hover:shadow-[0_0_10px_var(--pbc-accent)]"
+                            className="pbc-focus-dot shrink-0"
                           />
                           <h3 className="pbc-lumen-title font-serif text-[19px] leading-[1.22] font-normal tracking-[-0.01em] text-ink sm:text-[21px]">
                             {service.title}

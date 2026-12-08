@@ -245,6 +245,26 @@
       transform: translateX(100%);
     }
   }
+
+  @keyframes pbc-af-ping {
+    0% {
+      transform: scale(0.9);
+      opacity: 0.72;
+    }
+    100% {
+      transform: scale(2.8);
+      opacity: 0;
+    }
+  }
+
+  @keyframes pbc-reticle-orbit {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
 }
 
 @layer base {
@@ -546,7 +566,8 @@
   }
 
   .pbc-pointer-aura,
-  .pbc-pointer-reticle {
+  .pbc-pointer-reticle,
+  .pbc-pointer-dot {
     display: none;
   }
 
@@ -557,15 +578,15 @@
       top: 0;
       left: 0;
       z-index: 25;
-      width: 420px;
-      height: 420px;
+      width: 440px;
+      height: 440px;
       border-radius: 9999px;
       pointer-events: none;
       opacity: 0;
       background: radial-gradient(
         circle,
-        color-mix(in srgb, var(--pbc-primary) 16%, transparent) 0%,
-        color-mix(in srgb, var(--pbc-accent) 9%, transparent) 38%,
+        color-mix(in srgb, var(--pbc-primary) 17%, transparent) 0%,
+        color-mix(in srgb, var(--pbc-accent) 10%, transparent) 40%,
         transparent 72%
       );
       transform: translate3d(
@@ -578,11 +599,11 @@
     }
 
     [data-pointer-visible='true'] > .pbc-pointer-aura {
-      opacity: 0.72;
+      opacity: 0.75;
     }
 
     .dark [data-pointer-visible='true'] > .pbc-pointer-aura {
-      opacity: 0.55;
+      opacity: 0.58;
     }
 
     .pbc-pointer-reticle {
@@ -602,31 +623,58 @@
           var(--cursor-y, -999px),
           0
         )
-        translate(-50%, -50%) scale(0.9);
+        translate(-50%, -50%) scale(0.92);
       transition:
         opacity 220ms ease,
-        width 200ms cubic-bezier(0.22, 1, 0.36, 1),
-        height 200ms cubic-bezier(0.22, 1, 0.36, 1),
-        border-color 200ms ease,
-        background-color 200ms ease,
-        border-radius 200ms ease;
+        width 240ms cubic-bezier(0.22, 1, 0.36, 1),
+        height 240ms cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 220ms ease,
+        background-color 220ms ease,
+        border-radius 220ms ease,
+        box-shadow 220ms ease,
+        transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .pbc-pointer-reticle::after {
+    .pbc-pointer-reticle::before {
       content: '';
       position: absolute;
-      top: 50%;
-      left: 50%;
-      width: 4px;
-      height: 4px;
+      inset: 4px;
+      border-radius: 9999px;
+      border: 1px dashed color-mix(in srgb, var(--pbc-accent) 55%, transparent);
+      opacity: 0;
+      transition: opacity 220ms ease;
+    }
+
+    .pbc-pointer-dot {
+      display: block;
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 61;
+      width: 5px;
+      height: 5px;
       border-radius: 9999px;
       background-color: var(--pbc-accent);
-      transform: translate(-50%, -50%);
-      transition: transform 200ms ease, opacity 200ms ease;
+      box-shadow: 0 0 10px color-mix(in srgb, var(--pbc-accent) 80%, transparent);
+      pointer-events: none;
+      opacity: 0;
+      transform: translate3d(
+          var(--cursor-dot-x, -999px),
+          var(--cursor-dot-y, -999px),
+          0
+        )
+        translate(-50%, -50%) scale(1);
+      transition:
+        opacity 180ms ease,
+        transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     [data-pointer-visible='true'] > .pbc-pointer-reticle {
-      opacity: 0.85;
+      opacity: 0.88;
+    }
+
+    [data-pointer-visible='true'] > .pbc-pointer-dot {
+      opacity: 0.95;
     }
 
     [data-pointer-hover='interactive'] > .pbc-pointer-reticle {
@@ -636,12 +684,46 @@
       background-color: color-mix(in srgb, var(--pbc-accent) 10%, transparent);
     }
 
+    [data-pointer-hover='card'] > .pbc-pointer-reticle {
+      width: 56px;
+      height: 56px;
+      border-color: color-mix(in srgb, var(--pbc-accent) 85%, transparent);
+      background-color: color-mix(in srgb, var(--pbc-accent) 11%, transparent);
+      box-shadow: 0 0 24px -4px
+        color-mix(in srgb, var(--pbc-accent) 36%, transparent);
+    }
+
+    [data-pointer-hover='card'] > .pbc-pointer-reticle::before {
+      opacity: 0.8;
+      animation: pbc-reticle-orbit 14s linear infinite;
+    }
+
     [data-pointer-hover='media'] > .pbc-pointer-reticle {
-      width: 52px;
-      height: 52px;
+      width: 54px;
+      height: 54px;
       border-radius: 8px;
       border-color: var(--pbc-primary-ink);
       background-color: color-mix(in srgb, var(--pbc-primary) 10%, transparent);
+    }
+
+    [data-pointer-press='true'] > .pbc-pointer-reticle {
+      transform: translate3d(
+          var(--cursor-x, -999px),
+          var(--cursor-y, -999px),
+          0
+        )
+        translate(-50%, -50%) scale(0.76);
+      border-color: var(--pbc-accent);
+      background-color: color-mix(in srgb, var(--pbc-accent) 20%, transparent);
+    }
+
+    [data-pointer-press='true'] > .pbc-pointer-dot {
+      transform: translate3d(
+          var(--cursor-dot-x, -999px),
+          var(--cursor-dot-y, -999px),
+          0
+        )
+        translate(-50%, -50%) scale(1.65);
     }
   }
 
@@ -817,9 +899,47 @@
     transition: opacity 260ms ease;
   }
 
+  .pbc-lumen-sheen {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: linear-gradient(
+      115deg,
+      transparent 28%,
+      color-mix(in srgb, var(--pbc-accent) 14%, rgba(255, 255, 255, 0.08)) 50%,
+      transparent 72%
+    );
+    transform: translate3d(-135%, 0, 0) skewX(-22deg);
+    transition: transform 780ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .pbc-focus-dot {
+    position: relative;
+    display: inline-flex;
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background-color: color-mix(in srgb, var(--pbc-accent) 76%, transparent);
+    transition:
+      transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 240ms ease,
+      box-shadow 280ms ease;
+  }
+
+  .pbc-focus-dot::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 9999px;
+    border: 1px solid color-mix(in srgb, var(--pbc-accent) 65%, transparent);
+    opacity: 0;
+    pointer-events: none;
+  }
+
   .pbc-lumen-title {
     transition:
-      transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
       color 220ms ease;
   }
 
@@ -924,12 +1044,25 @@
       opacity: 0.42;
     }
 
+    .pbc-dim-list:has(> .pbc-lumen-card:hover) > .pbc-lumen-card:not(:hover) {
+      opacity: 0.44;
+      transform: perspective(900px) translate3d(0, 2px, 0) scale(0.985);
+    }
+
     .pbc-lumen-card:hover {
-      background-color: color-mix(in srgb, var(--pbc-surface) 88%, transparent);
+      background-color: color-mix(in srgb, var(--pbc-surface) 90%, transparent);
       transform: perspective(900px) rotateX(var(--card-rx, 0deg))
-        rotateY(var(--card-ry, 0deg)) translate3d(0, -3px, 0) scale(1.012);
-      box-shadow: 0 22px 46px -24px
-        color-mix(in srgb, var(--pbc-primary) 28%, rgba(4, 8, 18, 0.5));
+        rotateY(var(--card-ry, 0deg)) translate3d(0, -5px, 0) scale(1.018);
+      box-shadow:
+        0 26px 52px -24px
+          color-mix(in srgb, var(--pbc-primary) 34%, rgba(4, 8, 18, 0.55)),
+        0 8px 20px -12px
+          color-mix(in srgb, var(--pbc-accent) 26%, transparent);
+    }
+
+    .pbc-lumen-card:active {
+      transform: perspective(900px) rotateX(var(--card-rx, 0deg))
+        rotateY(var(--card-ry, 0deg)) translate3d(0, -1px, 0) scale(0.988);
     }
 
     .pbc-lumen-card:hover::before,
@@ -937,13 +1070,31 @@
       opacity: 1;
     }
 
+    .pbc-lumen-card:hover .pbc-lumen-sheen {
+      transform: translate3d(165%, 0, 0) skewX(-22deg);
+    }
+
     .pbc-lumen-card:hover .pbc-lumen-title {
-      transform: translateX(3px);
+      transform: translate3d(
+        calc(4px + var(--card-tx, 0px)),
+        var(--card-ty, 0px),
+        0
+      );
       color: var(--pbc-primary-ink);
     }
 
     .pbc-lumen-card:hover .pbc-lumen-desc {
       color: var(--pbc-ink);
+    }
+
+    .pbc-lumen-card:hover .pbc-focus-dot {
+      transform: scale(1.3);
+      background-color: var(--pbc-accent);
+      box-shadow: 0 0 12px color-mix(in srgb, var(--pbc-accent) 85%, transparent);
+    }
+
+    .pbc-lumen-card:hover .pbc-focus-dot::after {
+      animation: pbc-af-ping 1.05s cubic-bezier(0.22, 1, 0.36, 1) infinite;
     }
 
     .pbc-btn-sheen:hover::after {
@@ -1012,7 +1163,10 @@
 
   .pbc-skeleton-shimmer::after,
   .pbc-pointer-aura,
-  .pbc-pointer-reticle {
+  .pbc-pointer-reticle,
+  .pbc-pointer-dot,
+  .pbc-lumen-sheen,
+  .pbc-focus-dot::after {
     display: none;
   }
 }

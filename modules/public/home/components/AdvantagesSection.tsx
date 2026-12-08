@@ -123,35 +123,24 @@ export function AdvantagesSection({
                     as="li"
                     variant="lumen"
                     key={item.id}
-                    className={`group flex flex-col justify-between rounded-[var(--radius-md)] px-5 py-4 sm:px-5 sm:py-4.5 ${getCardSpanClass(
+                    className={`group rounded-[var(--radius-md)] px-4 py-4 sm:px-5 sm:py-4.5 ${getCardSpanClass(
                       advantages.length,
                       idx,
                     )}`}
                   >
-                    <span
-                      aria-hidden="true"
-                      className="pbc-viewfinder-corner pointer-events-none absolute top-2.5 right-2.5 z-10 h-2.5 w-2.5 border-t border-r border-accent/70"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="pbc-viewfinder-corner pointer-events-none absolute bottom-2.5 left-2.5 z-10 h-2.5 w-2.5 border-b border-l border-accent/70"
-                    />
-
                     <div className="relative z-10 space-y-2">
-                      <div className="flex items-start gap-3">
+                      <div className="flex items-start gap-2.5">
                         <span
                           aria-hidden="true"
-                          className="relative mt-1.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-accent/15 transition-[transform,background-color] duration-300 group-hover:scale-110 group-hover:bg-accent/25"
-                        >
-                          <span className="h-1.5 w-1.5 rounded-full bg-accent/80 transition-[transform,background-color,box-shadow] duration-300 group-hover:scale-110 group-hover:bg-accent group-hover:shadow-[0_0_10px_var(--pbc-accent)]" />
-                        </span>
-                        <h3 className="pbc-lumen-title font-serif text-[19px] leading-[1.2] font-normal tracking-[-0.015em] text-ink sm:text-[21px]">
+                          className="pbc-focus-dot mt-2 shrink-0"
+                        />
+                        <h3 className="pbc-lumen-title font-serif text-[19px] leading-[1.22] font-normal tracking-[-0.01em] text-ink sm:text-[21px]">
                           {item.point_text}
                         </h3>
                       </div>
 
                       {item.description ? (
-                        <p className="pbc-lumen-desc whitespace-pre-line text-[13px] leading-[1.62] text-ink-muted sm:text-[13.5px] sm:leading-[1.65]">
+                        <p className="pbc-lumen-desc whitespace-pre-line text-[13.5px] leading-[1.62] text-ink-muted sm:text-sm sm:leading-[1.65]">
                           {item.description}
                         </p>
                       ) : null}
