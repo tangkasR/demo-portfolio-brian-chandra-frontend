@@ -1,6 +1,6 @@
 'use client';
 
-import { TiltMediaFrame } from '@/components/InteractiveSurface';
+import { SpotlightCard, TiltMediaFrame } from '@/components/InteractiveSurface';
 import { SkeletonImage } from '@/components/SkeletonImage';
 import { EditorialCameraCanvas } from '@/modules/public/home/components/EditorialCameraCanvas';
 import { LookbookHeader } from '@/modules/public/home/components/LookbookHeader';
@@ -73,25 +73,25 @@ export function AdvantagesSection({
             {advantages.length === 0 ? (
               <SectionEmptyState message="Daftar keunggulan belum tersedia saat ini." />
             ) : (
-              <ul className="pbc-dim-list grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3 book-reveal book-reveal-delay-1">
+              <ul className="pbc-dim-list grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-3.5 book-reveal book-reveal-delay-1">
                 {advantages.map((item) => (
-                  <li
+                  <SpotlightCard
+                    as="li"
+                    variant="lumen"
                     key={item.id}
-                    className="pbc-sweep-item space-y-1.5 border-t border-border/60 pt-3"
+                    className="group rounded-[var(--radius-md)] px-4 py-3"
                   >
-                    <span
-                      aria-hidden="true"
-                      className="pbc-sweep-tick mb-2 block h-px w-7 bg-accent/75"
-                    />
-                    <h3 className="pbc-sweep-title font-serif text-base leading-snug font-normal tracking-tight text-ink sm:text-[17px]">
-                      {item.point_text}
-                    </h3>
-                    {item.description ? (
-                      <p className="pbc-sweep-desc line-clamp-3 text-xs leading-relaxed text-ink-muted">
-                        {item.description}
-                      </p>
-                    ) : null}
-                  </li>
+                    <div className="relative z-10 space-y-1">
+                      <h3 className="pbc-lumen-title font-serif text-base leading-snug font-normal tracking-tight text-ink sm:text-[17px]">
+                        {item.point_text}
+                      </h3>
+                      {item.description ? (
+                        <p className="pbc-lumen-desc line-clamp-3 text-xs leading-relaxed text-ink-muted">
+                          {item.description}
+                        </p>
+                      ) : null}
+                    </div>
+                  </SpotlightCard>
                 ))}
               </ul>
             )}

@@ -1,9 +1,11 @@
 'use client';
 
-import type { PointerEvent, ReactNode } from 'react';
+import type { MouseEvent, PointerEvent, ReactNode } from 'react';
 
 interface SpotlightCardProps {
   as?: 'div' | 'li' | 'article';
+  variant?: 'default' | 'lumen';
+  active?: boolean;
   children: ReactNode;
   className?: string;
   onMouseEnter?: () => void;
@@ -12,12 +14,22 @@ interface SpotlightCardProps {
 
 export function SpotlightCard({
   as = 'div',
+  variant = 'default',
+  active = false,
   children,
   className = '',
   onMouseEnter,
   onMouseLeave,
 }: SpotlightCardProps) {
   const Component = as;
+  const isLumen = variant === 'lumen';
+
+  const resetLumenTilt = (target: HTMLElement) => {
+    if (isLumen) {
+      target.style.setProperty('--card-rx', '0deg');
+      target.style.setProperty('--card-ry', '0deg');
+    }
+  };
 
   const handlePointerMove = (event: PointerEvent<HTMLElement>) => {
     if (event.pointerType === 'touch') {
@@ -31,15 +43,31 @@ export function SpotlightCard({
     const yPct = ((event.clientY - rect.top) / rect.height) * 100;
     event.currentTarget.style.setProperty('--card-mx', `${xPct.toFixed(1)}%`);
     event.currentTarget.style.setProperty('--card-my', `${yPct.toFixed(1)}%`);
+
+    if (isLumen) {
+      const nx = (event.clientX - rect.left) / rect.width - 0.5;
+      const ny = (event.clientY - rect.top) / rect.height - 0.5;
+      event.currentTarget.style.setProperty('--card-rx', `${(-ny * 4.4).toFixed(2)}deg`);
+      event.currentTarget.style.setProperty('--card-ry', `${(nx * 4.4).toFixed(2)}deg`);
+    }
+  };
+
+  const handleMouseLeave = (event: MouseEvent<HTMLElement>) => {
+    resetLumenTilt(event.currentTarget);
+    onMouseLeave?.();
   };
 
   return (
     <Component
       data-cursor="interactive"
+      data-active-card={active ? 'true' : undefined}
       onPointerMove={handlePointerMove}
+      onPointerLeave={(event: PointerEvent<HTMLElement>) =>
+        resetLumenTilt(event.currentTarget)
+      }
       onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
-      className={`pbc-spotlight-card ${className}`}
+      onMouseLeave={handleMouseLeave}
+      className={`${isLumen ? 'pbc-lumen-card' : 'pbc-spotlight-card'} ${className}`}
     >
       {children}
     </Component>

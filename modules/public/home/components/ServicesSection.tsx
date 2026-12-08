@@ -1,6 +1,6 @@
 'use client';
 
-import { TiltMediaFrame } from '@/components/InteractiveSurface';
+import { SpotlightCard, TiltMediaFrame } from '@/components/InteractiveSurface';
 import { SkeletonImage } from '@/components/SkeletonImage';
 import { EditorialCameraCanvas } from '@/modules/public/home/components/EditorialCameraCanvas';
 import { LookbookHeader } from '@/modules/public/home/components/LookbookHeader';
@@ -75,24 +75,24 @@ export function ServicesSection({
               {services.length === 0 ? (
                 <SectionEmptyState message="Daftar layanan belum tersedia saat ini." />
               ) : (
-                <ul className="pbc-dim-list grid grid-cols-1 gap-x-7 gap-y-4 sm:grid-cols-2 book-reveal book-reveal-delay-1">
+                <ul className="pbc-dim-list grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5 book-reveal book-reveal-delay-1">
                   {services.map((service) => (
-                    <li
+                    <SpotlightCard
+                      as="li"
+                      variant="lumen"
                       key={service.id}
-                      className="pbc-sweep-item border-t border-border/80 pt-3"
+                      className="group rounded-[var(--radius-md)] px-4 py-3.5"
                     >
-                      <span
-                        aria-hidden="true"
-                        className="pbc-sweep-tick mb-2 block h-px w-5 bg-accent/70"
-                      />
-                      <h3 className="pbc-sweep-title font-serif text-lg leading-snug font-normal tracking-tight text-ink sm:text-[19px]">
-                        {service.title}
-                      </h3>
-                      <p className="pbc-sweep-desc mt-1 line-clamp-3 text-xs leading-relaxed text-ink-muted">
-                        {service.description ||
-                          'Liputan dokumentasi terkurasi sesuai kebutuhan acara Anda.'}
-                      </p>
-                    </li>
+                      <div className="relative z-10">
+                        <h3 className="pbc-lumen-title font-serif text-lg leading-snug font-normal tracking-tight text-ink sm:text-[19px]">
+                          {service.title}
+                        </h3>
+                        <p className="pbc-lumen-desc mt-1 line-clamp-3 text-xs leading-relaxed text-ink-muted">
+                          {service.description ||
+                            'Liputan dokumentasi terkurasi sesuai kebutuhan acara Anda.'}
+                        </p>
+                      </div>
+                    </SpotlightCard>
                   ))}
                 </ul>
               )}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { TiltMediaFrame } from '@/components/InteractiveSurface';
+import { SpotlightCard, TiltMediaFrame } from '@/components/InteractiveSurface';
 import { SkeletonImage } from '@/components/SkeletonImage';
 import { EditorialCameraCanvas } from '@/modules/public/home/components/EditorialCameraCanvas';
 import { LookbookHeader } from '@/modules/public/home/components/LookbookHeader';
@@ -203,7 +203,7 @@ export function GearsSection({
               {activeCategory ? (
                 <div
                   key={`${activeCategory.id}-${activeItem?.id ?? 'cat'}`}
-                  className="max-w-sm space-y-1 border-t border-border/75 pt-3 text-left animate-fade-in"
+                  className="max-w-sm space-y-1 pt-1 text-left animate-fade-in"
                 >
                   <div className="flex items-center justify-start gap-2">
                     <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-accent-ink">
@@ -226,7 +226,7 @@ export function GearsSection({
                   </p>
                 </div>
               ) : (
-                <div className="max-w-sm space-y-1 border-t border-border/75 pt-3 text-left">
+                <div className="max-w-sm space-y-1 pt-1 text-left">
                   <p className="text-xs leading-snug text-ink-muted">
                     Perlengkapan optik dan kamera full-frame presisi untuk
                     menjaga ketajaman serta rentang dinamis di segala kondisi
@@ -260,14 +260,17 @@ export function GearsSection({
                 <ul
                   ref={listRef}
                   onMouseLeave={() => setHoveredTarget(null)}
-                  className="pbc-dim-list divide-y divide-border/75 border-t border-b border-border/75 book-reveal book-reveal-delay-1 lg:max-h-[58dvh] lg:overflow-y-auto lg:pr-1"
+                  className="pbc-dim-list -m-1 space-y-2.5 p-1 book-reveal book-reveal-delay-1 lg:max-h-[60dvh] lg:overflow-y-auto lg:pr-1.5"
                 >
                   {normalizedGears.map((gear) => {
                     const isCategoryActive = activeCategory?.id === gear.id;
                     const defaultItem = getDefaultActiveItem(gear);
 
                     return (
-                      <li
+                      <SpotlightCard
+                        as="li"
+                        variant="lumen"
+                        active={isCategoryActive}
                         key={gear.id}
                         onMouseEnter={() => {
                           setHoveredTarget((prev) => {
@@ -281,13 +284,9 @@ export function GearsSection({
                           });
                         }}
                         onMouseLeave={() => setHoveredTarget(null)}
-                        className={`border-l-2 py-2.5 pl-3 transition-colors duration-200 sm:py-3 sm:pl-4 ${
-                          isCategoryActive
-                            ? 'border-accent'
-                            : 'border-transparent hover:border-border-strong'
-                        }`}
+                        className="group rounded-[var(--radius-md)] px-4 py-3"
                       >
-                        <div className="space-y-2">
+                        <div className="relative z-10 space-y-2">
                           <button
                             type="button"
                             onMouseEnter={() =>
@@ -303,15 +302,9 @@ export function GearsSection({
                               })
                             }
                             aria-pressed={isCategoryActive}
-                            className="group flex w-full items-baseline justify-between gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                            className="flex w-full items-baseline justify-between gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                           >
-                            <h3
-                              className={`pbc-sweep-title font-serif text-[18px] font-normal sm:text-xl group-hover:translate-x-1.5 ${
-                                isCategoryActive
-                                  ? 'text-primary-ink'
-                                  : 'text-ink group-hover:text-primary-ink'
-                              }`}
-                            >
+                            <h3 className="pbc-lumen-title font-serif text-[18px] font-normal text-ink sm:text-xl">
                               {gear.title}
                             </h3>
 
@@ -323,7 +316,7 @@ export function GearsSection({
                           </button>
 
                           {gear.items.length > 0 ? (
-                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                            <div className="flex flex-wrap items-center gap-2">
                               {gear.items.map((item) => {
                                 const isItemActive = activeItem?.id === item.id;
                                 return (
@@ -343,17 +336,17 @@ export function GearsSection({
                                       })
                                     }
                                     aria-pressed={isItemActive}
-                                    className={`inline-flex min-h-7 items-center gap-1.5 border-b pb-0.5 text-xs font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                                    className={`inline-flex min-h-7 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium transition-[background-color,color,box-shadow,transform] duration-200 sm:text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                                       isItemActive
-                                        ? 'border-accent text-ink'
-                                        : 'border-border/60 text-ink-muted hover:border-border-strong hover:text-ink'
+                                        ? 'bg-primary-soft text-primary-ink shadow-[0_0_0_1px_color-mix(in_srgb,var(--pbc-accent)_45%,transparent)]'
+                                        : 'bg-canvas/55 text-ink-muted hover:bg-surface hover:text-ink'
                                     }`}
                                   >
                                     <span
                                       aria-hidden="true"
                                       className={`h-1.5 w-1.5 rounded-full transition-colors ${
                                         isItemActive
-                                          ? 'bg-accent'
+                                          ? 'bg-accent shadow-[0_0_8px_var(--pbc-accent)]'
                                           : 'bg-border-strong'
                                       }`}
                                     />
@@ -364,7 +357,7 @@ export function GearsSection({
                             </div>
                           ) : null}
                         </div>
-                      </li>
+                      </SpotlightCard>
                     );
                   })}
                 </ul>

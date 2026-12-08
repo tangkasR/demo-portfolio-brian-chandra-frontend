@@ -749,3 +749,10 @@ Format tiap entri baru:
   - `.pbc-link-host` + `.pbc-link-sweep`: garis bawah tautan email/sosial terisi dari kiri saat hover/fokus.
 - **File Diubah:** `app/globals.css`, `components/OpeningScreen.tsx`, `modules/public/home/components/{PersonalInfoSection,ServicesSection,AdvantagesSection,GearsSection,WorkflowsSection,PublicProjectsSection,ClosingThankYouSection}.tsx`, `modules/public/share/components/{ProjectCoverOpeningScreen,ProjectDetailVideoSection,ProjectImagesGallerySection}.tsx`, `.agents/docs/AI_WORKLOG.md`.
 - **Verifikasi:** `STYLE_HITS=0`, `npm run lint`, `npx tsc --noEmit`, dan `npm run build` lulus.
+
+
+## [Optical Lumen Cards] - Hover Highlight Kartu Bebas Garis di Layanan, Pendekatan & Perangkat
+- **Tanggal & Waktu:** 2026-12-08 18:15 WIB
+- **Ringkasan Perubahan:** Menghapus seluruh garis pembatas statis dan efek sapuan garis pada kartu di **Layanan** (`ServicesSection`), **Pendekatan** (`AdvantagesSection`), dan **Perangkat** (`GearsSection`), menggantinya dengan efek **Optical Lumen Hover Highlight Card** (`SpotlightCard` `variant="lumen"` + CSS `.pbc-lumen-card`): sorotan cahaya ganda Warm Champagne & Sapphire mengikuti kursor, bingkai tepi optik 1px yang hanya berpendar mengikuti kursor via CSS `mask-composite: exclude`, kemiringan perspektif mikro `±2.2°` (*zero on touch*), serta peredupan lembut kartu tetangga (`.pbc-dim-list`).
+- **File Diubah:** `components/InteractiveSurface.tsx`, `app/globals.css`, `modules/public/home/components/{ServicesSection,AdvantagesSection,GearsSection}.tsx`, `.agents/docs/AI_WORKLOG.md`.
+- **Verifikasi:** `STYLE_HITS=0`, 9 aset `public/images/` utuh, `npm run lint` lulus (0 error/warning), `npx tsc --noEmit` lulus, dan `npm run build` lulus (exit code 0, seluruh 15 rute terkompilasi bersih).
