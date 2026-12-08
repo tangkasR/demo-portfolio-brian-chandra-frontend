@@ -373,7 +373,7 @@ export function GearsSection({
                 <ul
                   ref={listRef}
                   onMouseLeave={() => setHoveredTarget(null)}
-                  className="pbc-dim-list -m-1.5 grid grid-cols-1 gap-2.5 p-1.5 sm:grid-cols-2 sm:gap-3 lg:block lg:max-h-[60dvh] lg:space-y-2.5 lg:overflow-y-auto lg:pr-2 book-reveal book-reveal-delay-1"
+                  className="pbc-dim-list -mx-3 -mt-3 -mb-8 grid grid-cols-1 gap-2.5 px-3 pt-3 pb-8 sm:grid-cols-2 sm:gap-3 lg:-mx-5 lg:-mt-3 lg:-mb-10 lg:block lg:max-h-[calc(60dvh+3.25rem)] lg:space-y-2.5 lg:overflow-y-auto lg:px-5 lg:pt-3 lg:pb-10 book-reveal book-reveal-delay-1"
                 >
                   {normalizedGears.map((gear) => {
                     const isCategoryActive = activeCategory?.id === gear.id;

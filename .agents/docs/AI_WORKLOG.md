@@ -831,3 +831,10 @@ Format tiap entri baru:
   3. **Interaksi Item Optical Lumen (`InteractiveSurface` + `globals.css`):** Menambahkan kilau optik diagonal `.pbc-lumen-sheen` yang menyapu saat hover, paralaks magnetik `--card-tx`/`--card-ty` pada judul kartu, gelombang fokus `.pbc-focus-dot::after` (`pbc-af-ping`), efek *rack focus* menjauh pada kartu tetangga (`.pbc-dim-list`), serta *micro-lift* lembut pada pill **Perangkat** (`GearsSection`) sambil sepenuhnya nonaktif di sentuh maupun `prefers-reduced-motion`.
 - **File Diubah:** `components/{BookScrollContainer,InteractiveSurface}.tsx`, `app/globals.css`, `modules/public/home/components/{ServicesSection,AdvantagesSection,GearsSection}.tsx`, `.agents/docs/AI_WORKLOG.md`.
 - **Verifikasi:** `STYLE_HITS=0`, `npx tsc --noEmit` lulus, `npm run lint` lulus (0 error/warning), dan `npm run build` lulus penuh (exit code 0, seluruh 15 rute terkompilasi bersih).
+
+
+## [Gears Last-Card Shadow Bleed Fix] - Perbaikan Pemotongan Bayangan Hover pada Item Perangkat Terakhir
+- **Tanggal & Waktu:** 2026-12-08 20:25 WIB
+- **Ringkasan Perubahan:** Memperbesar ruang padding dalam kontainer daftar `ul` pada **Perangkat Produksi** (`GearsSection`) menjadi `px-3 pt-3 pb-8` (`lg:px-5 lg:pt-3 lg:pb-10`, `lg:max-h-[calc(60dvh+3.25rem)]`) yang diimbangi margin negatif `-mx-3 -mt-3 -mb-8` (`lg:-mx-5 lg:-mt-3 lg:-mb-10`) agar bayangan hover difus pada kartu kategori terakhir tidak lagi terpotong batas kontainer `overflow-y-auto`.
+- **File Diubah:** `modules/public/home/components/GearsSection.tsx`, `.agents/docs/AI_WORKLOG.md`.
+- **Verifikasi:** `STYLE_HITS=0`, `npx tsc --noEmit` lulus, `npm run lint` lulus (0 error/warning), dan `npm run build` lulus penuh (exit code 0, seluruh 15 rute terkompilasi bersih).
