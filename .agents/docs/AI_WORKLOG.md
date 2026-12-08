@@ -809,6 +809,6 @@ Format tiap entri baru:
 - **Tanggal & Waktu:** 2026-12-08 19:58 WIB
 - **Ringkasan Perubahan:**
   1. Memperbarui **Layanan & Liputan** (`ServicesSection`) agar menampilkan foto vertikal (`/images/services-option-vertikal.jpeg`, `1728×2304`) pada desktop (`lg+`) dan foto horizontal (`/images/services-option-horizontal.jpeg`, `2688×1512`) pada tablet serta mobile (`< lg`) dengan rasio yang proporsional (`aspect-[16/9] sm:aspect-[2/1] lg:aspect-auto lg:h-[70dvh]`).
-  2. Memperbarui **Alur Kerja Terstruktur** (`WorkflowsSection`) menggunakan foto `/images/workflow.jpeg` (`2688×1512`) dengan rasio bingkai `aspect-[16/9] sm:aspect-[21/9] lg:aspect-[16/8]` agar proporsi horizontal 16:9 tampil jernih tanpa terpotong berlebihan.
+  2. Memperbarui **Alur Kerja Terstruktur** (`WorkflowsSection`) menggunakan foto `/images/workflow2.jpeg` (`2688×1512`) dengan rasio bingkai `aspect-[16/9] sm:aspect-[21/9] lg:aspect-[16/8]` agar proporsi horizontal 16:9 tampil jernih tanpa terpotong berlebihan.
 - **File Diubah:** `modules/public/home/components/{ServicesSection,WorkflowsSection}.tsx`, `.agents/docs/{ARCHITECTURE.md,AI_WORKLOG.md}`.
 - **Verifikasi:** `STYLE_HITS=0`, `npx tsc --noEmit` lulus, `npm run lint` lulus (0 error/warning), dan `npm run build` lulus penuh (exit code 0, seluruh 15 rute terkompilasi bersih).

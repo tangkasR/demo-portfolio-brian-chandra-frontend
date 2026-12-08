@@ -32,9 +32,8 @@ function StepAnnotation({
   return (
     <div className={align === 'center' ? 'text-center' : 'text-left'}>
       <h3
-        className={`font-serif text-base font-normal tracking-tight transition-[color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:text-lg ${
-          isHighlighted ? '-translate-y-0.5 text-primary-ink' : 'text-ink'
-        }`}
+        className={`font-serif text-base font-normal tracking-tight transition-[color,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:text-lg ${isHighlighted ? '-translate-y-0.5 text-primary-ink' : 'text-ink'
+          }`}
       >
         {step.title}
       </h3>
@@ -89,7 +88,7 @@ export function WorkflowsSection({
                   className="relative aspect-[16/9] w-full overflow-hidden rounded-[2px] bg-surface-subtle sm:aspect-[21/9] lg:aspect-[16/8]"
                 >
                   <SkeletonImage
-                    src="/images/workflow.jpeg"
+                    src="/images/workflow2.jpeg"
                     alt="Proses kurasi cetakan fotografi di meja studio"
                     fill
                     priority
@@ -147,11 +146,10 @@ export function WorkflowsSection({
                                 </div>
                                 <span
                                   aria-hidden="true"
-                                  className={`h-5 w-px transition-colors duration-200 ${
-                                    isHighlighted
+                                  className={`h-5 w-px transition-colors duration-200 ${isHighlighted
                                       ? 'bg-accent'
                                       : 'bg-border-strong'
-                                  }`}
+                                    }`}
                                 />
                               </>
                             ) : null}
@@ -160,24 +158,21 @@ export function WorkflowsSection({
                           <div className="flex items-center">
                             <span
                               aria-hidden="true"
-                              className={`h-px flex-1 ${
-                                isFirst ? 'bg-border/45' : 'bg-border-strong'
-                              }`}
+                              className={`h-px flex-1 ${isFirst ? 'bg-border/45' : 'bg-border-strong'
+                                }`}
                             />
                             <span
-                              className={`relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border font-serif text-xs italic tabular-nums transition-[border-color,background-color,color,transform] duration-200 ${
-                                isHighlighted
+                              className={`relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border font-serif text-xs italic tabular-nums transition-[border-color,background-color,color,transform] duration-200 ${isHighlighted
                                   ? 'scale-110 border-accent bg-accent-soft text-accent-ink'
                                   : 'border-ink/35 bg-canvas text-ink'
-                              }`}
+                                }`}
                             >
                               {formattedNumber}
                             </span>
                             <span
                               aria-hidden="true"
-                              className={`h-px flex-1 ${
-                                isLast ? 'bg-border/45' : 'bg-border-strong'
-                              }`}
+                              className={`h-px flex-1 ${isLast ? 'bg-border/45' : 'bg-border-strong'
+                                }`}
                             />
                           </div>
 
@@ -186,11 +181,10 @@ export function WorkflowsSection({
                               <>
                                 <span
                                   aria-hidden="true"
-                                  className={`h-5 w-px transition-colors duration-200 ${
-                                    isHighlighted
+                                  className={`h-5 w-px transition-colors duration-200 ${isHighlighted
                                       ? 'bg-accent'
                                       : 'bg-border-strong'
-                                  }`}
+                                    }`}
                                 />
                                 <div className="pt-2">
                                   <StepAnnotation
@@ -245,19 +239,17 @@ export function WorkflowsSection({
                               aria-hidden="true"
                             />
                             <span
-                              className={`relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border font-serif text-[11px] italic tabular-nums transition-[border-color,background-color,color,transform] duration-200 ${
-                                isHighlighted
+                              className={`relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border font-serif text-[11px] italic tabular-nums transition-[border-color,background-color,color,transform] duration-200 ${isHighlighted
                                   ? 'scale-110 border-accent bg-accent-soft text-accent-ink'
                                   : 'border-ink/35 bg-canvas text-ink'
-                              }`}
+                                }`}
                             >
                               {formattedNumber}
                             </span>
                             <span
                               aria-hidden="true"
-                              className={`w-px flex-1 ${
-                                isLast ? 'bg-border' : 'bg-border-strong'
-                              }`}
+                              className={`w-px flex-1 ${isLast ? 'bg-border' : 'bg-border-strong'
+                                }`}
                             />
                           </div>
 
