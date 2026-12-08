@@ -812,3 +812,12 @@ Format tiap entri baru:
   2. Memperbarui **Alur Kerja Terstruktur** (`WorkflowsSection`) menggunakan foto `/images/workflow2.jpeg` (`2688×1512`) dengan rasio bingkai `aspect-[16/9] sm:aspect-[21/9] lg:aspect-[16/8]` agar proporsi horizontal 16:9 tampil jernih tanpa terpotong berlebihan.
 - **File Diubah:** `modules/public/home/components/{ServicesSection,WorkflowsSection}.tsx`, `.agents/docs/{ARCHITECTURE.md,AI_WORKLOG.md}`.
 - **Verifikasi:** `STYLE_HITS=0`, `npx tsc --noEmit` lulus, `npm run lint` lulus (0 error/warning), dan `npm run build` lulus penuh (exit code 0, seluruh 15 rute terkompilasi bersih).
+
+
+## [Advantages Bento Grid & Optical AF-Lock Cards] - Penyempurnaan Kartu Pendekatan di Balik Lensa
+- **Tanggal & Waktu:** 2026-12-08 20:11 WIB
+- **Ringkasan Perubahan:** Memperkuat karakter fotografi editorial pada kartu **Pendekatan di Balik Lensa** (`AdvantagesSection`) tanpa garis pembatas statis dan tanpa penomoran:
+  - Menambahkan penataan **bento grid adaptif** (`getGridLayoutClass` & `getCardSpanClass`, termasuk komposisi 3+2 untuk 5 poin di desktop serta penyeimbang kartu terakhir di tablet agar bebas celah kosong), dalam kontainer `max-w-7xl` yang selaras dengan `ServicesSection`.
+  - Menggabungkan efek `SpotlightCard variant="lumen"` + `.pbc-dim-list` dengan **titik fokus AF-lock Warm Champagne bercahaya**, **sudut viewfinder optik** yang baru muncul halus saat hover (`.pbc-viewfinder-corner`), tipografi judul serif lebih tegas (`19px`–`21px`), dan deskripsi utuh (`whitespace-pre-line`, tanpa `line-clamp-3`) agar nyaman dibaca dalam bingkai `<= 100dvh`.
+- **File Diubah:** `modules/public/home/components/AdvantagesSection.tsx`, `.agents/docs/AI_WORKLOG.md`.
+- **Verifikasi:** `STYLE_HITS=0`, `npx tsc --noEmit` lulus, `npm run lint` lulus (0 error/warning), dan `npm run build` lulus penuh (exit code 0, seluruh 15 rute terkompilasi bersih).
