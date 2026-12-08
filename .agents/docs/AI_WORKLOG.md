@@ -838,3 +838,13 @@ Format tiap entri baru:
 - **Ringkasan Perubahan:** Memperbesar ruang padding dalam kontainer daftar `ul` pada **Perangkat Produksi** (`GearsSection`) menjadi `px-3 pt-3 pb-8` (`lg:px-5 lg:pt-3 lg:pb-10`, `lg:max-h-[calc(60dvh+3.25rem)]`) yang diimbangi margin negatif `-mx-3 -mt-3 -mb-8` (`lg:-mx-5 lg:-mt-3 lg:-mb-10`) agar bayangan hover difus pada kartu kategori terakhir tidak lagi terpotong batas kontainer `overflow-y-auto`.
 - **File Diubah:** `modules/public/home/components/GearsSection.tsx`, `.agents/docs/AI_WORKLOG.md`.
 - **Verifikasi:** `STYLE_HITS=0`, `npx tsc --noEmit` lulus, `npm run lint` lulus (0 error/warning), dan `npm run build` lulus penuh (exit code 0, seluruh 15 rute terkompilasi bersih).
+
+
+## [Gears Debounced & Preloaded Preview] - Transisi Terjeda & TerSinkronisasi Tanpa Glitch pada Perangkat Produksi
+- **Tanggal & Waktu:** 2026-12-08 20:40 WIB
+- **Ringkasan Perubahan:** Menghilangkan kedipan dan *desync* foto/teks saat pengguna mengarahkan kursor cepat atau mengklik antar kategori/item pada **Perangkat Produksi** (`GearsSection`):
+  1. Memisahkan sorotan aktif langsung kartu/pill (`hoveredTarget ?? selectedTarget`) dari pratinjau yang ditampilkan (`displayedTarget`) melalui pengendali `schedulePreviewChange` ber-*debounce* (`160ms` hover, `90ms` klik, `180ms` *leave*) dengan pembatalan permintaan lama (`requestIdRef`) serta pembersihan `onload`/`onerror` pada *preloader* gambar + pengaman *timeout* `3500ms`.
+  2. Menunggu gambar target selesai di-*preload* (`new window.Image()`) bersama jeda transisi minimal `140ms`, lalu memperbarui foto (`GearPreviewCrossfade`) dan plakat deskripsi (`previewCategory`/`previewItem`) secara bersamaan.
+  3. Menambahkan indikator loading lembut pada pratinjau (`isPreviewLoading`: lapisan shimmer tipis + ikon `Loader2` berputar di sudut kanan bawah bingkai foto, serta transisi redup lembut `translate-y-1 opacity-45` pada plakat spesifikasi) dan memindahkan `onMouseLeave` hanya ke kontainer `ul` agar perpindahan antarkartu tidak sempat memicu reset ke kondisi awal.
+- **File Diubah:** `modules/public/home/components/GearsSection.tsx`, `.agents/docs/AI_WORKLOG.md`.
+- **Verifikasi:** `STYLE_HITS=0`, `npx tsc --noEmit` lulus, `npm run lint` lulus (0 error/warning), dan `npm run build` lulus penuh (exit code 0, seluruh 15 rute terkompilasi bersih).
