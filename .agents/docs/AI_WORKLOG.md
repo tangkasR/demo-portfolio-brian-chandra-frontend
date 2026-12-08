@@ -793,3 +793,13 @@ Format tiap entri baru:
   - Daftar kategori `SpotlightCard variant="lumen"` di bawahnya kini tampil 1 kolom di mobile (`< sm`) dan 2 kolom rapi di tablet (`sm:grid-cols-2`), sambil tetap menjaga tata letak desktop (`lg+`) persis seperti semula (`lg:col-span-5` di kiri & `lg:col-span-7` daftar vertikal dengan `max-h-[60dvh]` di kanan).
 - **File Diubah:** `modules/public/home/components/GearsSection.tsx`, `.agents/docs/AI_WORKLOG.md`.
 - **Verifikasi:** `STYLE_HITS=0`, 9 aset `public/images/` utuh, `npx tsc --noEmit` lulus, `npm run lint` lulus (0 error/warning), dan `npm run build` lulus penuh (exit code 0, seluruh 15 rute terkompilasi bersih).
+
+
+## [Gears Preview Crossfade & Rectangular Mobile/Tablet Frame] - Bingkai Kotak, Ringkas Tanpa Angka/Unit & Transisi Mulus
+- **Tanggal & Waktu:** 2026-12-08 19:33 WIB
+- **Ringkasan Perubahan:** Menyempurnakan **Perangkat Produksi** (`GearsSection`) agar tampil lebih bersih, bebas kedipan saat berganti foto, dan proporsional di semua ukuran layar:
+  1. **Bingkai kotak di Mobile & Tablet (`< lg`):** Menambahkan utilitas `.clip-camera-steps-lg` di `app/globals.css` (`@media (min-width: 1024px)`) sehingga pada mobile & tablet gambar pratinjau memakai bingkai kotak rapi `aspect-[4/3] rounded-[2px]`, sementara masker 3-langkah `#pbc-camera-steps` tetap tampil ikonik di desktop.
+  2. **Transisi *crossfade* mulus saat hover & klik:** Membangun komponen `GearPreviewCrossfade` dua lapis (`baseLayer` + lapisan masuk baru) dengan animasi `opacity` & *scale-settle* `500ms` tanpa mengosongkan gambar di layar saat pengguna berpindah kategori atau pill perangkat.
+  3. **Bebas angka, bebas label `unit`, dan deskripsi singkat di Mobile/Tablet:** Menghapus label `{gear.items.length} unit` dari seluruh kartu kategori, menyembunyikan counter `• 01 / 03` di `< lg` (`hidden lg:inline`), serta meringkas pengantar & deskripsi aktif/bawaan (`line-clamp-2 lg:line-clamp-none`).
+- **File Diubah:** `app/globals.css`, `modules/public/home/components/GearsSection.tsx`, `.agents/docs/AI_WORKLOG.md`.
+- **Verifikasi:** `STYLE_HITS=0`, 9 aset `public/images/` utuh, `npx tsc --noEmit` lulus, `npm run lint` lulus (0 error/warning), dan `npm run build` lulus penuh (exit code 0, seluruh 15 rute terkompilasi bersih).

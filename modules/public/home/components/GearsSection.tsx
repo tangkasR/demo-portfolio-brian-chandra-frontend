@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Image from 'next/image';
 import { SpotlightCard, TiltMediaFrame } from '@/components/InteractiveSurface';
-import { SkeletonImage } from '@/components/SkeletonImage';
 import { EditorialCameraCanvas } from '@/modules/public/home/components/EditorialCameraCanvas';
 import { LookbookHeader } from '@/modules/public/home/components/LookbookHeader';
 import {
@@ -14,6 +14,113 @@ import type {
   PublicGear,
   PublicGearItem,
 } from '@/modules/public/home/home.schema';
+
+interface GearPreviewLayer {
+  src: string;
+  alt: string;
+  isCustom: boolean;
+}
+
+function GearPreviewCrossfade({ src, alt, isCustom }: GearPreviewLayer) {
+  const [baseLayer, setBaseLayer] = useState<GearPreviewLayer>({
+    src,
+    alt,
+    isCustom,
+  });
+  const [baseLoaded, setBaseLoaded] = useState(false);
+  const [readyIncomingSrc, setReadyIncomingSrc] = useState<string | null>(null);
+  const baseImgRef = useRef<HTMLImageElement | null>(null);
+  const incomingImgRef = useRef<HTMLImageElement | null>(null);
+  const promoteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const hasIncoming = src !== baseLayer.src;
+  const isIncomingVisible = hasIncoming && readyIncomingSrc === src;
+
+  const schedulePromote = useCallback((nextLayer: GearPreviewLayer) => {
+    setReadyIncomingSrc(nextLayer.src);
+    if (promoteTimerRef.current) {
+      clearTimeout(promoteTimerRef.current);
+    }
+    promoteTimerRef.current = setTimeout(() => {
+      setBaseLayer(nextLayer);
+      setBaseLoaded(true);
+      setReadyIncomingSrc(null);
+    }, 520);
+  }, []);
+
+  useEffect(() => {
+    const frameId = requestAnimationFrame(() => {
+      if (baseImgRef.current?.complete) {
+        setBaseLoaded(true);
+      }
+    });
+    return () => cancelAnimationFrame(frameId);
+  }, [baseLayer.src]);
+
+  useEffect(() => {
+    if (!hasIncoming) {
+      return;
+    }
+
+    const frameId = requestAnimationFrame(() => {
+      if (incomingImgRef.current?.complete) {
+        schedulePromote({ src, alt, isCustom });
+      }
+    });
+
+    return () => {
+      cancelAnimationFrame(frameId);
+      if (promoteTimerRef.current) {
+        clearTimeout(promoteTimerRef.current);
+        promoteTimerRef.current = null;
+      }
+    };
+  }, [hasIncoming, src, alt, isCustom, schedulePromote]);
+
+  return (
+    <div className="relative h-full w-full overflow-hidden">
+      {!baseLoaded ? (
+        <span
+          aria-hidden="true"
+          className="pbc-skeleton-shimmer pointer-events-none absolute inset-0 z-10 block"
+        />
+      ) : null}
+
+      <Image
+        ref={baseImgRef}
+        src={baseLayer.src}
+        alt={baseLayer.alt}
+        fill
+        priority
+        unoptimized={baseLayer.isCustom}
+        sizes="(min-width: 1024px) 36vw, 45vw"
+        onLoad={() => setBaseLoaded(true)}
+        onError={() => setBaseLoaded(true)}
+        className={`object-cover transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03] ${
+          baseLayer.isCustom ? 'object-center' : 'object-[50%_45%]'
+        } ${baseLoaded ? 'opacity-100 scale-100' : 'opacity-0 scale-100'}`}
+      />
+
+      {hasIncoming ? (
+        <Image
+          key={src}
+          ref={incomingImgRef}
+          src={src}
+          alt={alt}
+          fill
+          priority
+          unoptimized={isCustom}
+          sizes="(min-width: 1024px) 36vw, 45vw"
+          onLoad={() => schedulePromote({ src, alt, isCustom })}
+          onError={() => schedulePromote({ src, alt, isCustom })}
+          className={`z-10 object-cover transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            isCustom ? 'object-center' : 'object-[50%_45%]'
+          } ${isIncomingVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-[1.04]'}`}
+        />
+      ) : null}
+    </div>
+  );
+}
 
 interface GearsSectionProps {
   brandName: string;
@@ -151,7 +258,7 @@ export function GearsSection({
                 Perangkat{' '}
                 <span className="italic text-primary-ink">Produksi</span>
               </h2>
-              <p className="max-w-[52ch] text-xs leading-relaxed text-ink-muted sm:text-sm book-reveal book-reveal-delay-1">
+              <p className="line-clamp-2 max-w-[52ch] text-xs leading-relaxed text-ink-muted sm:text-sm lg:line-clamp-none book-reveal book-reveal-delay-1">
                 Koleksi kamera utama, lensa cepat, dan tata cahaya terkalibrasi
                 yang dipilih untuk menjaga konsistensi warna dan ketajaman.
               </p>
@@ -161,7 +268,7 @@ export function GearsSection({
               <div className="col-span-6 sm:col-span-5 lg:w-full">
                 <TiltMediaFrame
                   showCorners={false}
-                  className="relative aspect-[1.25] w-full lg:max-w-[380px]"
+                  className="relative aspect-[4/3] w-full lg:aspect-[1.25] lg:max-w-[380px]"
                 >
                   <svg width="0" height="0" className="absolute" aria-hidden="true">
                     <defs>
@@ -197,19 +304,11 @@ export function GearsSection({
                     </defs>
                   </svg>
 
-                  <div className="clip-camera-steps absolute inset-0 bg-canvas">
-                    <SkeletonImage
-                      key={previewSrc}
+                  <div className="clip-camera-steps-lg absolute inset-0 overflow-hidden rounded-[2px] bg-canvas lg:rounded-none">
+                    <GearPreviewCrossfade
                       src={previewSrc}
                       alt={previewAlt}
-                      fill
-                      priority
-                      wrapperClassName="!absolute inset-0"
-                      unoptimized={isCustomGearPhoto}
-                      sizes="(min-width: 1024px) 36vw, 45vw"
-                      className={`object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03] ${
-                        isCustomGearPhoto ? 'object-center' : 'object-[50%_45%]'
-                      }`}
+                      isCustom={isCustomGearPhoto}
                     />
                   </div>
                 </TiltMediaFrame>
@@ -226,7 +325,7 @@ export function GearsSection({
                         {activeCategory.title}
                       </p>
                       {activeCategory.items.length > 1 && activeItemIndex >= 0 ? (
-                        <span className="text-[10px] font-medium tabular-nums text-ink-muted sm:text-[11px]">
+                        <span className="hidden text-[11px] font-medium tabular-nums text-ink-muted lg:inline">
                           &bull; {String(activeItemIndex + 1).padStart(2, '0')} /{' '}
                           {String(activeCategory.items.length).padStart(2, '0')}
                         </span>
@@ -235,7 +334,7 @@ export function GearsSection({
                     <h3 className="font-serif text-base leading-snug font-normal text-ink sm:text-xl">
                       {activeItem ? activeItem.name : activeCategory.title}
                     </h3>
-                    <p className="line-clamp-4 text-[11.5px] leading-snug text-ink-muted sm:line-clamp-none sm:text-xs">
+                    <p className="line-clamp-2 text-[11.5px] leading-snug text-ink-muted sm:text-xs lg:line-clamp-none">
                       {activeItem?.description ||
                         activeCategory.description ||
                         'Perangkat produksi andalan untuk menjaga ketajaman dan kualitas visual di setiap liputan.'}
@@ -243,15 +342,23 @@ export function GearsSection({
                   </div>
                 ) : (
                   <div className="max-w-sm space-y-1 text-left lg:pt-1">
-                    <p className="text-[11.5px] leading-snug text-ink-muted sm:text-xs">
+                    <p className="text-[11.5px] leading-snug text-ink-muted sm:text-xs lg:hidden">
+                      Kamera full-frame, lensa cepat, dan tata cahaya presisi.
+                    </p>
+                    <p className="hidden text-xs leading-snug text-ink-muted lg:block">
                       Perlengkapan optik dan kamera full-frame presisi untuk
                       menjaga ketajaman serta rentang dinamis di segala kondisi
                       pencahayaan.
                     </p>
                     {normalizedGears.length > 0 ? (
                       <p className="font-serif text-[11.5px] italic text-accent-ink sm:text-xs">
-                        Arahkan kursor atau ketuk item perangkat untuk melihat
-                        foto &amp; detail.
+                        <span className="lg:hidden">
+                          Ketuk item di bawah untuk lihat foto.
+                        </span>
+                        <span className="hidden lg:inline">
+                          Arahkan kursor atau ketuk item perangkat untuk melihat
+                          foto &amp; detail.
+                        </span>
                       </p>
                     ) : null}
                   </div>
@@ -313,12 +420,6 @@ export function GearsSection({
                             <h3 className="pbc-lumen-title font-serif text-[18px] font-normal text-ink sm:text-xl">
                               {gear.title}
                             </h3>
-
-                            {gear.items.length > 0 ? (
-                              <span className="shrink-0 text-[11px] tabular-nums text-ink-muted">
-                                {gear.items.length} unit
-                              </span>
-                            ) : null}
                           </button>
 
                           {gear.items.length > 0 ? (

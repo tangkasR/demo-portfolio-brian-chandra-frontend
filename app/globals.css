@@ -439,6 +439,12 @@
     clip-path: url(#pbc-camera-steps);
   }
 
+  @media (min-width: 1024px) {
+    .clip-camera-steps-lg {
+      clip-path: url(#pbc-camera-steps);
+    }
+  }
+
   [data-active='true'] .book-reveal {
     opacity: 1;
     transform: translate3d(0, 0, 0);
