@@ -56,7 +56,7 @@ export function PersonalInfoSection({
         sectionTitle="Portofolio"
       />
 
-      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-start px-5 pt-3 pb-24 sm:px-10 sm:pt-8 sm:pb-10 md:pb-8 lg:px-14 lg:pt-[6dvh]">
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-start px-5 pt-4 pb-24 sm:px-8 sm:pt-6 sm:pb-10 md:px-10 md:pt-[5dvh] md:pb-8 lg:px-14 lg:pt-[6dvh]">
         {isLoading ? (
           <SectionLoadingSkeleton variant="split" />
         ) : errorMessage ? (
@@ -68,21 +68,53 @@ export function PersonalInfoSection({
             <SectionEmptyState message="Informasi profil fotografer belum tersedia saat ini." />
           </div>
         ) : (
-          <div className="grid w-full grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-12">
-            <div className="relative z-20 order-2 space-y-4 sm:space-y-5 lg:order-1 lg:col-span-7 lg:pt-[4dvh]">
-              <div className="space-y-2.5">
-                <h2 className="font-serif text-[clamp(2.5rem,6vw,5.5rem)] leading-[0.90] font-normal tracking-[-0.03em] text-ink book-title-reveal">
-                  {profile.full_name}
-                </h2>
-                {profile.tagline ? (
-                  <p className="max-w-xl font-serif text-lg italic leading-snug text-primary-ink sm:text-2xl book-reveal book-reveal-delay-1">
-                    {profile.tagline}
-                  </p>
-                ) : null}
-              </div>
+          <div className="grid w-full grid-cols-12 items-start gap-x-4 gap-y-5 sm:gap-x-6 md:grid-rows-[auto_1fr] md:gap-x-8 md:gap-y-0 lg:gap-x-12">
+            <div className="relative z-20 col-span-6 col-start-1 row-start-1 self-end space-y-2 pb-1 sm:col-span-7 md:self-start md:space-y-2.5 md:pb-0 md:pt-[2dvh] lg:pt-[4dvh]">
+              <h2 className="font-serif text-[clamp(1.95rem,6vw,5.5rem)] leading-[0.90] font-normal tracking-[-0.03em] text-ink book-title-reveal">
+                {profile.full_name}
+              </h2>
+              {profile.tagline ? (
+                <p className="max-w-xl font-serif text-sm italic leading-snug text-primary-ink sm:text-xl lg:text-2xl book-reveal book-reveal-delay-1">
+                  {profile.tagline}
+                </p>
+              ) : null}
+            </div>
 
+            <div className="relative col-span-6 col-start-7 row-start-1 flex justify-end sm:col-span-5 sm:col-start-8 md:row-span-2 book-reveal-scale book-reveal-delay-1">
+              <div className="relative bg-surface-subtle/35 p-1.5 sm:p-2.5 lg:p-3">
+                <TiltMediaFrame
+                  showCorners
+                  className="inline-flex max-w-full justify-center overflow-hidden rounded-[2px]"
+                >
+                  {profile.profile_image_url ? (
+                    <SkeletonImage
+                      src={profile.profile_image_url}
+                      alt={`Potret ${profile.full_name}`}
+                      width={profile.profile_image_width || 864}
+                      height={profile.profile_image_height || 1209}
+                      priority
+                      unoptimized
+                      loadingPlaceholderClassName="min-h-[24dvh] min-w-[120px] sm:min-h-[34dvh] sm:min-w-[200px] md:min-h-[46dvh] md:min-w-[240px] lg:min-h-[58dvh] lg:min-w-[340px]"
+                      className="h-auto max-h-[34dvh] w-auto max-w-full object-contain sm:max-h-[42dvh] md:max-h-[62dvh] lg:max-h-[76dvh]"
+                    />
+                  ) : (
+                    <SkeletonImage
+                      src="/images/intro-portrait.jpg"
+                      alt={`Potret editorial ${profile.full_name}`}
+                      width={538}
+                      height={955}
+                      priority
+                      loadingPlaceholderClassName="min-h-[24dvh] min-w-[120px] sm:min-h-[34dvh] sm:min-w-[200px] md:min-h-[46dvh] md:min-w-[240px] lg:min-h-[58dvh] lg:min-w-[340px]"
+                      className="h-auto max-h-[34dvh] w-auto max-w-full object-contain sm:max-h-[42dvh] md:max-h-[62dvh] lg:max-h-[76dvh]"
+                    />
+                  )}
+                </TiltMediaFrame>
+              </div>
+            </div>
+
+            <div className="relative z-20 col-span-12 col-start-1 row-start-2 space-y-4 md:col-span-7 md:mt-4 md:space-y-4 lg:mt-5 lg:space-y-5">
               {profile.bio ? (
-                <p className="max-w-[46ch] text-xs leading-relaxed text-ink-muted sm:text-sm sm:leading-relaxed book-reveal book-reveal-delay-2">
+                <p className="max-w-[46ch] text-[13.5px] leading-relaxed text-ink-muted sm:text-sm sm:leading-relaxed book-reveal book-reveal-delay-2">
                   {profile.bio}
                 </p>
               ) : null}
@@ -158,38 +190,6 @@ export function PersonalInfoSection({
                     ))}
                   </nav>
                 ) : null}
-              </div>
-            </div>
-
-            <div className="relative order-1 flex justify-start lg:order-2 lg:col-span-5 lg:justify-end book-reveal-scale book-reveal-delay-1">
-              <div className="relative bg-surface-subtle/35 p-2 sm:p-3">
-                <TiltMediaFrame
-                  showCorners
-                  className="inline-flex max-w-full justify-center overflow-hidden rounded-[2px]"
-                >
-                  {profile.profile_image_url ? (
-                    <SkeletonImage
-                      src={profile.profile_image_url}
-                      alt={`Potret ${profile.full_name}`}
-                      width={profile.profile_image_width || 864}
-                      height={profile.profile_image_height || 1209}
-                      priority
-                      unoptimized
-                      loadingPlaceholderClassName="min-h-[28dvh] min-w-[200px] sm:min-h-[38dvh] sm:min-w-[260px] lg:min-h-[58dvh] lg:min-w-[340px]"
-                      className="h-auto max-h-[38dvh] w-auto max-w-full object-contain sm:max-h-[46dvh] lg:max-h-[76dvh]"
-                    />
-                  ) : (
-                    <SkeletonImage
-                      src="/images/intro-portrait.jpg"
-                      alt={`Potret editorial ${profile.full_name}`}
-                      width={538}
-                      height={955}
-                      priority
-                      loadingPlaceholderClassName="min-h-[28dvh] min-w-[200px] sm:min-h-[38dvh] sm:min-w-[260px] lg:min-h-[58dvh] lg:min-w-[340px]"
-                      className="h-auto max-h-[38dvh] w-auto max-w-full object-contain sm:max-h-[46dvh] lg:max-h-[76dvh]"
-                    />
-                  )}
-                </TiltMediaFrame>
               </div>
             </div>
           </div>

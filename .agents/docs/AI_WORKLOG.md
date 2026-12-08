@@ -765,3 +765,13 @@ Format tiap entri baru:
   2. Memperbaiki bug gambar tidak tampil di mobile pada **Pendekatan di Balik Lensa** (`AdvantagesSection`): mengganti `min-h-[185px]` pada `TiltMediaFrame` menjadi tinggi eksplisit `h-[195px] sm:h-[225px] lg:h-[34dvh]` serta menambahkan `priority` dan `wrapperClassName="!absolute inset-0"` pada `<SkeletonImage>` agar `height: 100%` tidak kolaps menjadi `0px` pada viewport `< 640px`.
 - **File Diubah:** `modules/public/home/components/{ServicesSection,AdvantagesSection}.tsx`, `.agents/docs/AI_WORKLOG.md`.
 - **Verifikasi:** `STYLE_HITS=0`, 9 aset `public/images/` utuh, `npx tsc --noEmit` lulus, `npm run lint` lulus (0 error/warning), dan `npm run build` lulus penuh (exit code 0, seluruh 15 rute terkompilasi bersih).
+
+
+## [Profile & Closing Tablet/Mobile Choreography] - Penataan Ulang Grid 12-Kolom Tanpa Memotong Rasio Potret Vertikal
+- **Tanggal & Waktu:** 2026-12-08 18:45 WIB
+- **Ringkasan Perubahan:** Mengubah komposisi grid **Profil** (`PersonalInfoSection`) dan **Terima Kasih** (`ClosingThankYouSection`) di mobile (`< 768px`) dan tablet (`768px–1023px`) menggunakan `grid-cols-12` sehingga foto potret vertikal tetap tampil 100% dalam rasio alaminya tanpa terpotong dan tanpa menumpuk memakan ruang kosong:
+  - **Mobile (`< md`):** *Asymmetric editorial masthead* pada baris pertama — judul serif besar (+ tagline pada Profil) di kiri (`col-span-6` / `sm:col-span-7`) sejajar berdampingan dengan foto potret vertikal di kanan (`col-span-6 col-start-7` / `sm:col-span-5 sm:col-start-8`, `max-h-[34dvh]`), diikuti bio, garis pemisah, dan tombol kontak penuh di baris kedua (`col-span-12 row-start-2`).
+  - **Tablet (`md`):** Memajukan tata letak split editorial 2 kolom ke `md:` (`md:col-span-7` kiri + potret `md:col-span-5 md:row-span-2` di kanan hingga `62dvh`/`58dvh`), sejajar proporsional dengan tampilan desktop (`lg:`).
+  - **Desktop (`lg+`):** Dipertahankan identik dengan sebelumnya (`lg:max-h-[76dvh]` pada Profil dan `lg:max-h-[68dvh]` pada Penutup).
+- **File Diubah:** `modules/public/home/components/{PersonalInfoSection,ClosingThankYouSection}.tsx`, `.agents/docs/AI_WORKLOG.md`.
+- **Verifikasi:** `STYLE_HITS=0`, 9 aset `public/images/` utuh, `npx tsc --noEmit` lulus, `npm run lint` lulus (0 error/warning), dan `npm run build` lulus penuh (exit code 0, seluruh 15 rute terkompilasi bersih).
