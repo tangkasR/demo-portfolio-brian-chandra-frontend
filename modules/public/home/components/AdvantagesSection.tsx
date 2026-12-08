@@ -44,12 +44,14 @@ export function AdvantagesSection({
             <div className="book-reveal-scale">
               <TiltMediaFrame
                 showCorners
-                className="relative min-h-[185px] w-full overflow-hidden rounded-[2px] bg-surface-subtle sm:aspect-[24/9] sm:min-h-[210px] lg:aspect-auto lg:h-[34dvh]"
+                className="relative h-[195px] w-full overflow-hidden rounded-[2px] bg-surface-subtle sm:h-[225px] lg:h-[34dvh]"
               >
                 <SkeletonImage
                   src="/images/frame-photo.jpg"
                   alt="Momen candid pasangan yang diabadikan secara natural"
                   fill
+                  priority
+                  wrapperClassName="!absolute inset-0"
                   sizes="(min-width: 1024px) 85vw, 100vw"
                   className="object-cover object-center transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.025]"
                 />

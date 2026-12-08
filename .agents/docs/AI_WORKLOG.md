@@ -756,3 +756,12 @@ Format tiap entri baru:
 - **Ringkasan Perubahan:** Menghapus seluruh garis pembatas statis dan efek sapuan garis pada kartu di **Layanan** (`ServicesSection`), **Pendekatan** (`AdvantagesSection`), dan **Perangkat** (`GearsSection`), menggantinya dengan efek **Optical Lumen Hover Highlight Card** (`SpotlightCard` `variant="lumen"` + CSS `.pbc-lumen-card`): sorotan cahaya ganda Warm Champagne & Sapphire mengikuti kursor, bingkai tepi optik 1px yang hanya berpendar mengikuti kursor via CSS `mask-composite: exclude`, kemiringan perspektif mikro `±2.2°` (*zero on touch*), serta peredupan lembut kartu tetangga (`.pbc-dim-list`).
 - **File Diubah:** `components/InteractiveSurface.tsx`, `app/globals.css`, `modules/public/home/components/{ServicesSection,AdvantagesSection,GearsSection}.tsx`, `.agents/docs/AI_WORKLOG.md`.
 - **Verifikasi:** `STYLE_HITS=0`, 9 aset `public/images/` utuh, `npm run lint` lulus (0 error/warning), `npx tsc --noEmit` lulus, dan `npm run build` lulus (exit code 0, seluruh 15 rute terkompilasi bersih).
+
+
+## [Services Readability & Advantages Mobile Image Fix] - Keterbacaan Penuh Layanan & Perbaikan Gambar Mobile Pendekatan
+- **Tanggal & Waktu:** 2026-12-08 18:25 WIB
+- **Ringkasan Perubahan:**
+  1. Meningkatkan UX baca pada **Layanan** (`ServicesSection`): menghapus `line-clamp-3` agar deskripsi layanan tampil penuh (`whitespace-pre-line`, `13.5px`–`14px` dengan `leading-[1.65]`), melebarkan kontainer ke `max-w-7xl` (`lg:col-span-4` foto / `lg:col-span-8` konten), mengatur tata letak adaptif (`grid-cols-1` bila `<= 3` item atau `sm:grid-cols-2` dengan `sm:last:odd:col-span-2` bila `>= 4` item), serta menambahkan titik fokus Warm Champagne pada judul sambil mempertahankan penuh efek `SpotlightCard variant="lumen"`.
+  2. Memperbaiki bug gambar tidak tampil di mobile pada **Pendekatan di Balik Lensa** (`AdvantagesSection`): mengganti `min-h-[185px]` pada `TiltMediaFrame` menjadi tinggi eksplisit `h-[195px] sm:h-[225px] lg:h-[34dvh]` serta menambahkan `priority` dan `wrapperClassName="!absolute inset-0"` pada `<SkeletonImage>` agar `height: 100%` tidak kolaps menjadi `0px` pada viewport `< 640px`.
+- **File Diubah:** `modules/public/home/components/{ServicesSection,AdvantagesSection}.tsx`, `.agents/docs/AI_WORKLOG.md`.
+- **Verifikasi:** `STYLE_HITS=0`, 9 aset `public/images/` utuh, `npx tsc --noEmit` lulus, `npm run lint` lulus (0 error/warning), dan `npm run build` lulus penuh (exit code 0, seluruh 15 rute terkompilasi bersih).
