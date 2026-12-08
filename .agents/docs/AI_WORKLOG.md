@@ -775,3 +775,12 @@ Format tiap entri baru:
   - **Desktop (`lg+`):** Dipertahankan identik dengan sebelumnya (`lg:max-h-[76dvh]` pada Profil dan `lg:max-h-[68dvh]` pada Penutup).
 - **File Diubah:** `modules/public/home/components/{PersonalInfoSection,ClosingThankYouSection}.tsx`, `.agents/docs/AI_WORKLOG.md`.
 - **Verifikasi:** `STYLE_HITS=0`, 9 aset `public/images/` utuh, `npx tsc --noEmit` lulus, `npm run lint` lulus (0 error/warning), dan `npm run build` lulus penuh (exit code 0, seluruh 15 rute terkompilasi bersih).
+
+
+## [Full-Bleed Magazine Cover — Profile & Closing] - Tata Letak Sampul Majalah Penuh untuk Mobile & Tablet
+- **Tanggal & Waktu:** 2026-12-08 18:56 WIB
+- **Ringkasan Perubahan:** Mengubah layout **Mobile (`< 768px`)** dan **Tablet (`768px–1023px`)** pada **Profil** (`PersonalInfoSection`) dan **Terima Kasih** (`ClosingThankYouSection`) menjadi **Full-Bleed Magazine Cover** — mempertahankan tampilan **Desktop (`>= 1024px`)** identik seperti sebelumnya (`lg:col-span-7` kiri + `lg:col-span-5` potret alas tonal di kanan), sementara pada layar `< lg`:
+  - Foto potret vertikal tampil penuh layar (`lg:hidden`, `object-cover object-[50%_20%]`) dengan bingkai arsitektural tipis (`inset-3 sm:inset-5`) tanpa tertutup ornamen `EditorialCameraCanvas` di atas wajah.
+  - Dilapisi *scrim* tipis di atas untuk kontras `LookbookHeader` serta gradasi bawah adaptif Dark Mode (`#060a14`) dan Light Mode (`bg-canvas`) sehingga seluruh teks nama/kolofon, bio/pesan penutup, serta tombol kontak tersusun rapi & mudah dibaca di bagian bawah sampul (`pb-24` clearance untuk pill navigasi mobile).
+- **File Diubah:** `modules/public/home/components/{PersonalInfoSection,ClosingThankYouSection}.tsx`, `.agents/docs/AI_WORKLOG.md`.
+- **Verifikasi:** `STYLE_HITS=0`, 9 aset `public/images/` utuh, `npx tsc --noEmit` lulus, `npm run lint` lulus (0 error/warning), dan `npm run build` lulus penuh (exit code 0, seluruh 15 rute terkompilasi bersih).
