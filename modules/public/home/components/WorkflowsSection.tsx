@@ -86,12 +86,14 @@ export function WorkflowsSection({
               <div className="lg:col-span-5 book-reveal-scale book-reveal-delay-1">
                 <TiltMediaFrame
                   showCorners
-                  className="relative aspect-[24/7] w-full overflow-hidden rounded-[2px] bg-surface-subtle sm:aspect-[21/7]"
+                  className="relative aspect-[16/9] w-full overflow-hidden rounded-[2px] bg-surface-subtle sm:aspect-[21/9] lg:aspect-[16/8]"
                 >
                   <SkeletonImage
-                    src="/images/workflow-editorial.webp"
+                    src="/images/workflow.jpeg"
                     alt="Proses kurasi cetakan fotografi di meja studio"
                     fill
+                    priority
+                    wrapperClassName="!absolute inset-0"
                     sizes="(min-width: 1024px) 38vw, 100vw"
                     className="object-cover object-center transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                   />

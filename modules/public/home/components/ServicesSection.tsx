@@ -44,16 +44,30 @@ export function ServicesSection({
             <div className="lg:col-span-4 book-reveal-scale book-reveal-delay-1">
               <TiltMediaFrame
                 showCorners
-                className="relative aspect-[16/9] w-full overflow-hidden rounded-[2px] bg-canvas sm:aspect-[21/9] lg:aspect-auto lg:h-[70dvh]"
+                className="relative aspect-[16/9] w-full overflow-hidden rounded-[2px] bg-canvas sm:aspect-[2/1] lg:aspect-auto lg:h-[70dvh]"
               >
-                <SkeletonImage
-                  src="/images/editorial-services.webp"
-                  alt="Komposisi meja resepsi dengan pencahayaan biru senja editorial"
-                  fill
-                  wrapperClassName="!absolute inset-0"
-                  sizes="(min-width: 1024px) 32vw, 100vw"
-                  className="object-cover object-center transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
-                />
+                <div className="absolute inset-0 lg:hidden">
+                  <SkeletonImage
+                    src="/images/services-option-horizontal.jpeg"
+                    alt="Dokumentasi layanan fotografi dan liputan acara Brian Chandra"
+                    fill
+                    priority
+                    wrapperClassName="!absolute inset-0"
+                    sizes="(max-width: 1023px) 100vw, 1px"
+                    className="object-cover object-center transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                  />
+                </div>
+                <div className="absolute inset-0 hidden lg:block">
+                  <SkeletonImage
+                    src="/images/services-option-vertikal.jpeg"
+                    alt="Dokumentasi layanan fotografi dan liputan acara Brian Chandra"
+                    fill
+                    priority
+                    wrapperClassName="!absolute inset-0"
+                    sizes="(min-width: 1024px) 32vw, 1px"
+                    className="object-cover object-center transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                  />
+                </div>
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#060a14]/55 to-transparent"
