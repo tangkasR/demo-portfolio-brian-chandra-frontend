@@ -6,6 +6,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { isApiError } from '@/lib/api-client';
 import {
   applyThemeForScope,
+  clearPublicThemeStorage,
+  getDefaultThemeForScope,
   readStoredThemeForScope,
   resolveThemeScope,
 } from '@/lib/theme';
@@ -43,6 +45,15 @@ function ThemeRouteSync() {
 
   useEffect(() => {
     const scope = resolveThemeScope(pathname);
+    if (scope === 'public') {
+      clearPublicThemeStorage();
+      if (document.documentElement.dataset.themeScope === 'public') {
+        return;
+      }
+      applyThemeForScope('public', getDefaultThemeForScope('public'), false);
+      return;
+    }
+
     const mode = readStoredThemeForScope(scope);
     applyThemeForScope(scope, mode, false);
   }, [pathname]);

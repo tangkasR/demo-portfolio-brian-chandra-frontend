@@ -20,7 +20,7 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   display: 'swap',
 });
 
-const THEME_INIT_SCRIPT = `(function(){try{var p=window.location.pathname||'/';var a=p==='/pbc-login'||p.indexOf('/dashboard')===0;var k=a?'pbc_theme_admin':'pbc_theme_public';var s=localStorage.getItem(k);var d=a?(s==='dark'):(s!=='light');var r=document.documentElement;r.dataset.themeScope=a?'admin':'public';if(d){r.classList.add('dark');}else{r.classList.remove('dark');}}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){var r=document.documentElement;var p='/';try{p=window.location.pathname||'/';}catch(e){}var a=p==='/pbc-login'||p.indexOf('/dashboard')===0;r.dataset.themeScope=a?'admin':'public';if(a){var s=null;try{s=localStorage.getItem('pbc_theme_admin');}catch(e){}if(s==='dark'){r.classList.add('dark');}else{r.classList.remove('dark');}}else{r.classList.add('dark');try{localStorage.removeItem('pbc_theme_public');}catch(e){}}})();`;
 
 export const metadata: Metadata = {
   metadataBase: resolveSiteUrl(),

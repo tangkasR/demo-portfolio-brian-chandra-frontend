@@ -848,3 +848,13 @@ Format tiap entri baru:
   3. Menambahkan indikator loading lembut pada pratinjau (`isPreviewLoading`: lapisan shimmer tipis + ikon `Loader2` berputar di sudut kanan bawah bingkai foto, serta transisi redup lembut `translate-y-1 opacity-45` pada plakat spesifikasi) dan memindahkan `onMouseLeave` hanya ke kontainer `ul` agar perpindahan antarkartu tidak sempat memicu reset ke kondisi awal.
 - **File Diubah:** `modules/public/home/components/GearsSection.tsx`, `.agents/docs/AI_WORKLOG.md`.
 - **Verifikasi:** `STYLE_HITS=0`, `npx tsc --noEmit` lulus, `npm run lint` lulus (0 error/warning), dan `npm run build` lulus penuh (exit code 0, seluruh 15 rute terkompilasi bersih).
+
+
+## [Public Default Dark Reset on Load] - Reset Otomatis `pbc_theme_public` & Default Dark Mode Setiap Muat Ulang
+- **Tanggal & Waktu:** 2026-12-08 20:51 WIB
+- **Ringkasan Perubahan:** Memastikan halaman publik (`/` dan `/portfolio/[token]`) selalu menghapus key `localStorage` `pbc_theme_public` dan kembali ke **dark mode** setiap kali halaman dimuat ulang/refresh, tanpa memengaruhi persistensi tema admin (`pbc_theme_admin`):
+  - `app/layout.tsx`: `THEME_INIT_SCRIPT` pada cakupan `public` langsung menambahkan kelas `dark` ke `<html>` serta memanggil `localStorage.removeItem('pbc_theme_public')`.
+  - `lib/theme.ts`: menambahkan `clearPublicThemeStorage()`, memastikan `readStoredThemeForScope('public')` selalu mengembalikan `'dark'`, dan memperbarui `applyThemeForScope('public', ...)` agar tidak menyimpan preferensi publik ke `localStorage` (melainkan menghapus `pbc_theme_public`), sementara tombol toggle tema tetap bekerja selama sesi aktif sebelum refresh.
+  - `lib/query-provider.tsx`: `ThemeRouteSync` menghapus `pbc_theme_public` saat berada di cakupan `public` serta mengembalikan tema ke default `dark` ketika berpindah dari rute admin ke rute publik.
+- **File Diubah:** `app/layout.tsx`, `lib/theme.ts`, `lib/query-provider.tsx`, `.agents/docs/AI_WORKLOG.md`.
+- **Verifikasi:** `npx tsc --noEmit` lulus, `npm run lint` lulus (0 error/warning), dan `npm run build` lulus penuh (exit code 0, seluruh 15 rute terkompilasi bersih).

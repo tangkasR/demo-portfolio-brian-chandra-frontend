@@ -23,7 +23,21 @@ export function getStorageKeyForScope(scope: ThemeScope): string {
   return scope === 'admin' ? ADMIN_THEME_STORAGE_KEY : PUBLIC_THEME_STORAGE_KEY;
 }
 
+export function clearPublicThemeStorage(): void {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  try {
+    localStorage.removeItem(PUBLIC_THEME_STORAGE_KEY);
+  } catch {
+    // Abaikan jika penyimpanan lokal dibatasi browser.
+  }
+}
+
 export function readStoredThemeForScope(scope: ThemeScope): ThemeMode {
+  if (scope === 'public') {
+    return getDefaultThemeForScope('public');
+  }
   if (typeof window === 'undefined') {
     return getDefaultThemeForScope(scope);
   }
@@ -62,7 +76,9 @@ export function applyThemeForScope(
   root.dataset.themeScope = scope;
   root.classList.toggle('dark', mode === 'dark');
 
-  if (persist) {
+  if (scope === 'public') {
+    clearPublicThemeStorage();
+  } else if (persist) {
     try {
       localStorage.setItem(getStorageKeyForScope(scope), mode);
     } catch {
