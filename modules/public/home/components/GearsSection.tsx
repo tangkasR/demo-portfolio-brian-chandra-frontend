@@ -137,7 +137,7 @@ export function GearsSection({
 
       <LookbookHeader brandName={brandName} sectionTitle="Perangkat" />
 
-      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-start px-5 pt-3 pb-24 sm:px-10 sm:pt-8 sm:pb-10 md:pb-8 lg:px-14 lg:pt-[6dvh]">
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-start px-5 pt-3 pb-24 sm:px-10 sm:pt-7 sm:pb-10 md:pb-8 lg:px-14 lg:pt-[6dvh]">
         {isLoading ? (
           <SectionLoadingSkeleton variant="split" />
         ) : errorMessage ? (
@@ -145,122 +145,128 @@ export function GearsSection({
             <SectionErrorNotice message={errorMessage} onRetry={onRetry} />
           </div>
         ) : (
-          <div className="grid w-full grid-cols-1 items-start gap-6 sm:gap-7 lg:grid-cols-12 lg:gap-12">
-            <div className="space-y-4 lg:col-span-5 book-reveal-scale">
-              <TiltMediaFrame
-                showCorners={false}
-                className="relative aspect-[1.25] w-full max-w-[230px] sm:max-w-[290px] lg:max-w-[380px]"
-              >
-                <svg width="0" height="0" className="absolute" aria-hidden="true">
-                  <defs>
-                    <clipPath
-                      id="pbc-camera-steps"
-                      clipPathUnits="objectBoundingBox"
-                    >
-                      <rect
-                        x="0.39"
-                        y="0"
-                        width="0.485"
-                        height="0.4"
-                        rx="0.05"
-                        ry="0.06"
-                      />
-                      <rect
-                        x="0.14"
-                        y="0.26"
-                        width="0.86"
-                        height="0.405"
-                        rx="0.04"
-                        ry="0.05"
-                      />
-                      <rect
-                        x="0"
-                        y="0.535"
-                        width="0.82"
-                        height="0.465"
-                        rx="0.05"
-                        ry="0.06"
-                      />
-                    </clipPath>
-                  </defs>
-                </svg>
-
-                <div className="clip-camera-steps absolute inset-0 bg-canvas">
-                  <SkeletonImage
-                    key={previewSrc}
-                    src={previewSrc}
-                    alt={previewAlt}
-                    fill
-                    unoptimized={isCustomGearPhoto}
-                    sizes="(min-width: 1024px) 36vw, 85vw"
-                    className={`object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03] ${
-                      isCustomGearPhoto ? 'object-center' : 'object-[50%_45%]'
-                    }`}
-                  />
-                </div>
-              </TiltMediaFrame>
-
-              {activeCategory ? (
-                <div
-                  key={`${activeCategory.id}-${activeItem?.id ?? 'cat'}`}
-                  className="max-w-sm space-y-1 pt-1 text-left animate-fade-in"
-                >
-                  <div className="flex items-center justify-start gap-2">
-                    <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-accent-ink">
-                      {activeCategory.title}
-                    </p>
-                    {activeCategory.items.length > 1 && activeItemIndex >= 0 ? (
-                      <span className="text-[11px] font-medium tabular-nums text-ink-muted">
-                        &bull; {String(activeItemIndex + 1).padStart(2, '0')} /{' '}
-                        {String(activeCategory.items.length).padStart(2, '0')}
-                      </span>
-                    ) : null}
-                  </div>
-                  <h3 className="font-serif text-lg font-normal text-ink sm:text-xl">
-                    {activeItem ? activeItem.name : activeCategory.title}
-                  </h3>
-                  <p className="text-xs leading-snug text-ink-muted">
-                    {activeItem?.description ||
-                      activeCategory.description ||
-                      'Perangkat produksi andalan untuk menjaga ketajaman dan kualitas visual di setiap liputan.'}
-                  </p>
-                </div>
-              ) : (
-                <div className="max-w-sm space-y-1 pt-1 text-left">
-                  <p className="text-xs leading-snug text-ink-muted">
-                    Perlengkapan optik dan kamera full-frame presisi untuk
-                    menjaga ketajaman serta rentang dinamis di segala kondisi
-                    pencahayaan.
-                  </p>
-                  {normalizedGears.length > 0 ? (
-                    <p className="font-serif text-xs italic text-accent-ink">
-                      Arahkan kursor atau ketuk item perangkat untuk melihat
-                      foto &amp; detail.
-                    </p>
-                  ) : null}
-                </div>
-              )}
+          <div className="grid w-full grid-cols-12 items-start gap-y-4 sm:gap-y-5 lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:gap-y-0">
+            <div className="col-span-12 space-y-1.5 lg:col-span-7 lg:col-start-6 lg:row-start-1">
+              <h2 className="font-serif text-[clamp(2rem,3.8vw,3.35rem)] leading-[0.98] font-normal tracking-[-0.025em] text-ink book-title-reveal">
+                Perangkat{' '}
+                <span className="italic text-primary-ink">Produksi</span>
+              </h2>
+              <p className="max-w-[52ch] text-xs leading-relaxed text-ink-muted sm:text-sm book-reveal book-reveal-delay-1">
+                Koleksi kamera utama, lensa cepat, dan tata cahaya terkalibrasi
+                yang dipilih untuk menjaga konsistensi warna dan ketajaman.
+              </p>
             </div>
 
-            <div className="space-y-4 lg:col-span-7">
-              <div className="space-y-1.5">
-                <h2 className="font-serif text-[clamp(2rem,3.8vw,3.35rem)] leading-[0.98] font-normal tracking-[-0.025em] text-ink book-title-reveal">
-                  Perangkat{' '}
-                  <span className="italic text-primary-ink">Produksi</span>
-                </h2>
-                <p className="max-w-[52ch] text-xs leading-relaxed text-ink-muted sm:text-sm book-reveal book-reveal-delay-1">
-                  Koleksi kamera utama, lensa cepat, dan tata cahaya terkalibrasi
-                  yang dipilih untuk menjaga konsistensi warna dan ketajaman.
-                </p>
+            <div className="col-span-12 grid grid-cols-12 items-center gap-3.5 rounded-[var(--radius-md)] bg-surface/45 p-3.5 sm:gap-6 sm:p-5 lg:col-span-5 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:block lg:space-y-4 lg:rounded-none lg:bg-transparent lg:p-0 book-reveal-scale">
+              <div className="col-span-6 sm:col-span-5 lg:w-full">
+                <TiltMediaFrame
+                  showCorners={false}
+                  className="relative aspect-[1.25] w-full lg:max-w-[380px]"
+                >
+                  <svg width="0" height="0" className="absolute" aria-hidden="true">
+                    <defs>
+                      <clipPath
+                        id="pbc-camera-steps"
+                        clipPathUnits="objectBoundingBox"
+                      >
+                        <rect
+                          x="0.39"
+                          y="0"
+                          width="0.485"
+                          height="0.4"
+                          rx="0.05"
+                          ry="0.06"
+                        />
+                        <rect
+                          x="0.14"
+                          y="0.26"
+                          width="0.86"
+                          height="0.405"
+                          rx="0.04"
+                          ry="0.05"
+                        />
+                        <rect
+                          x="0"
+                          y="0.535"
+                          width="0.82"
+                          height="0.465"
+                          rx="0.05"
+                          ry="0.06"
+                        />
+                      </clipPath>
+                    </defs>
+                  </svg>
+
+                  <div className="clip-camera-steps absolute inset-0 bg-canvas">
+                    <SkeletonImage
+                      key={previewSrc}
+                      src={previewSrc}
+                      alt={previewAlt}
+                      fill
+                      priority
+                      wrapperClassName="!absolute inset-0"
+                      unoptimized={isCustomGearPhoto}
+                      sizes="(min-width: 1024px) 36vw, 45vw"
+                      className={`object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03] ${
+                        isCustomGearPhoto ? 'object-center' : 'object-[50%_45%]'
+                      }`}
+                    />
+                  </div>
+                </TiltMediaFrame>
               </div>
 
+              <div className="col-span-6 sm:col-span-7 lg:w-full">
+                {activeCategory ? (
+                  <div
+                    key={`${activeCategory.id}-${activeItem?.id ?? 'cat'}`}
+                    className="max-w-sm space-y-1 text-left lg:pt-1 animate-fade-in"
+                  >
+                    <div className="flex items-center justify-start gap-2">
+                      <p className="text-[10px] font-medium tracking-[0.18em] uppercase text-accent-ink sm:text-[11px]">
+                        {activeCategory.title}
+                      </p>
+                      {activeCategory.items.length > 1 && activeItemIndex >= 0 ? (
+                        <span className="text-[10px] font-medium tabular-nums text-ink-muted sm:text-[11px]">
+                          &bull; {String(activeItemIndex + 1).padStart(2, '0')} /{' '}
+                          {String(activeCategory.items.length).padStart(2, '0')}
+                        </span>
+                      ) : null}
+                    </div>
+                    <h3 className="font-serif text-base leading-snug font-normal text-ink sm:text-xl">
+                      {activeItem ? activeItem.name : activeCategory.title}
+                    </h3>
+                    <p className="line-clamp-4 text-[11.5px] leading-snug text-ink-muted sm:line-clamp-none sm:text-xs">
+                      {activeItem?.description ||
+                        activeCategory.description ||
+                        'Perangkat produksi andalan untuk menjaga ketajaman dan kualitas visual di setiap liputan.'}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="max-w-sm space-y-1 text-left lg:pt-1">
+                    <p className="text-[11.5px] leading-snug text-ink-muted sm:text-xs">
+                      Perlengkapan optik dan kamera full-frame presisi untuk
+                      menjaga ketajaman serta rentang dinamis di segala kondisi
+                      pencahayaan.
+                    </p>
+                    {normalizedGears.length > 0 ? (
+                      <p className="font-serif text-[11.5px] italic text-accent-ink sm:text-xs">
+                        Arahkan kursor atau ketuk item perangkat untuk melihat
+                        foto &amp; detail.
+                      </p>
+                    ) : null}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="col-span-12 lg:col-span-7 lg:col-start-6 lg:row-start-2 lg:mt-4">
               {normalizedGears.length === 0 ? (
                 <SectionEmptyState message="Daftar perangkat belum tersedia saat ini." />
               ) : (
                 <ul
                   ref={listRef}
                   onMouseLeave={() => setHoveredTarget(null)}
-                  className="pbc-dim-list -m-1 space-y-2.5 p-1 book-reveal book-reveal-delay-1 lg:max-h-[60dvh] lg:overflow-y-auto lg:pr-1.5"
+                  className="pbc-dim-list -m-1 grid grid-cols-1 gap-2.5 p-1 sm:grid-cols-2 sm:gap-3 lg:block lg:max-h-[60dvh] lg:space-y-2.5 lg:overflow-y-auto lg:pr-1.5 book-reveal book-reveal-delay-1"
                 >
                   {normalizedGears.map((gear) => {
                     const isCategoryActive = activeCategory?.id === gear.id;

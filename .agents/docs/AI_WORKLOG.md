@@ -784,3 +784,12 @@ Format tiap entri baru:
   - Dilapisi *scrim* tipis di atas untuk kontras `LookbookHeader` serta gradasi bawah adaptif Dark Mode (`#060a14`) dan Light Mode (`bg-canvas`) sehingga seluruh teks nama/kolofon, bio/pesan penutup, serta tombol kontak tersusun rapi & mudah dibaca di bagian bawah sampul (`pb-24` clearance untuk pill navigasi mobile).
 - **File Diubah:** `modules/public/home/components/{PersonalInfoSection,ClosingThankYouSection}.tsx`, `.agents/docs/AI_WORKLOG.md`.
 - **Verifikasi:** `STYLE_HITS=0`, 9 aset `public/images/` utuh, `npx tsc --noEmit` lulus, `npm run lint` lulus (0 error/warning), dan `npm run build` lulus penuh (exit code 0, seluruh 15 rute terkompilasi bersih).
+
+
+## [Gears Mobile & Tablet Showcase Stage] - Stage Pratinjau Horizontal Seimbang di Perangkat Produksi
+- **Tanggal & Waktu:** 2026-12-08 19:03 WIB
+- **Ringkasan Perubahan:** Memperbaiki tampilan **Perangkat Produksi** (`GearsSection`) di mobile dan tablet agar gambar `.clip-camera-steps` tampil proporsional dan menyatu rapi:
+  - Pada `< lg` (*Mobile & Tablet*), judul `"Perangkat Produksi"` tampil di atas, diikuti *showcase stage* horizontal penuh berlatar `bg-surface/45` yang menyandingkan gambar masker kamera 3-langkah (`col-span-6 sm:col-span-5`, `priority` + `wrapperClassName="!absolute inset-0"`) dengan plakat nama & detail spesifikasi aktif di kanannya (`col-span-6 sm:col-span-7`).
+  - Daftar kategori `SpotlightCard variant="lumen"` di bawahnya kini tampil 1 kolom di mobile (`< sm`) dan 2 kolom rapi di tablet (`sm:grid-cols-2`), sambil tetap menjaga tata letak desktop (`lg+`) persis seperti semula (`lg:col-span-5` di kiri & `lg:col-span-7` daftar vertikal dengan `max-h-[60dvh]` di kanan).
+- **File Diubah:** `modules/public/home/components/GearsSection.tsx`, `.agents/docs/AI_WORKLOG.md`.
+- **Verifikasi:** `STYLE_HITS=0`, 9 aset `public/images/` utuh, `npx tsc --noEmit` lulus, `npm run lint` lulus (0 error/warning), dan `npm run build` lulus penuh (exit code 0, seluruh 15 rute terkompilasi bersih).
