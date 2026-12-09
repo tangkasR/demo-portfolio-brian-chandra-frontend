@@ -8,7 +8,6 @@ import {
   MENU_ICON_OPTIONS,
   getMenuIcon,
   type MenuIconKey,
-  type MenuType,
 } from '@/lib/rbac';
 import {
   validateMenuForm,
@@ -23,7 +22,6 @@ import {
   buttonPrimaryCls,
   buttonSecondaryCls,
   errorCls,
-  helperTextCls,
   inputCls,
   labelCls,
   numberInputCls,
@@ -34,10 +32,10 @@ interface MenuFormModalProps {
   isOpen: boolean;
   onClose: () => void;
   editingMenu: AdminMenuConfigNode | null;
+  isProtected: boolean;
   rootMenus: AdminMenuConfigNode[];
   permissions: PermissionItem[];
   roles: AdminRoleSummaryRow[];
-  defaultSortOrder: number;
   isSubmitting: boolean;
   serverError: string | null;
   onSubmitValues: (values: MenuFormValues) => void;
@@ -47,15 +45,14 @@ export function MenuFormModal({
   isOpen,
   onClose,
   editingMenu,
+  isProtected,
   rootMenus,
   permissions,
   roles,
-  defaultSortOrder,
   isSubmitting,
   serverError,
   onSubmitValues,
 }: MenuFormModalProps) {
-  const isEditing = Boolean(editingMenu);
   const isSystem = Boolean(editingMenu?.is_system);
   const hasChildren = (editingMenu?.children.length ?? 0) > 0;
 
@@ -68,8 +65,8 @@ export function MenuFormModal({
     route_path: editingMenu?.route_path ?? '',
     open_in_new_tab: editingMenu?.open_in_new_tab ?? false,
     required_permission_code: editingMenu?.required_permission_code ?? '',
-    sort_order: editingMenu?.sort_order ?? defaultSortOrder,
-    is_visible: editingMenu?.is_visible ?? true,
+    sort_order: editingMenu?.sort_order ?? 10,
+    is_visible: isProtected ? true : (editingMenu?.is_visible ?? true),
     role_ids: editingMenu?.roles.map((r) => r.id) ?? [],
   }));
 
@@ -82,7 +79,17 @@ export function MenuFormModal({
   );
 
   const canChooseParent =
-    values.menu_type !== 'group' && !hasChildren;
+    !isProtected &&
+    values.menu_type !== 'group' &&
+    !hasChildren &&
+    selectableParentRoots.length > 0;
+
+  const showRouteField = !isSystem && values.menu_type !== 'group';
+  const showPermissionField = !isProtected && values.menu_type !== 'group';
+
+  const activeIconLabel =
+    MENU_ICON_OPTIONS.find((opt) => opt.key === values.icon_key)?.label ??
+    values.icon_key;
 
   const toggleRoleScope = (roleId: string) => {
     setValues((prev) => {
@@ -99,7 +106,7 @@ export function MenuFormModal({
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const errors = validateMenuForm(values, { isEditing, isSystem });
+    const errors = validateMenuForm(values, { isEditing: true, isSystem });
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       return;
@@ -108,12 +115,19 @@ export function MenuFormModal({
     setFieldErrors({});
     onSubmitValues({
       ...values,
-      menu_key: values.menu_key.trim(),
       label: values.label.trim(),
       route_path: values.menu_type === 'group' ? '' : values.route_path.trim(),
-      parent_id: canChooseParent ? values.parent_id : null,
+      parent_id:
+        values.menu_type === 'group'
+          ? null
+          : isProtected
+            ? (editingMenu?.parent_id ?? null)
+            : canChooseParent
+              ? values.parent_id
+              : (editingMenu?.parent_id ?? null),
       open_in_new_tab:
-        values.menu_type === 'group' ? false : values.open_in_new_tab,
+        values.menu_type === 'external' ? values.open_in_new_tab : false,
+      is_visible: isProtected ? true : values.is_visible,
     });
   };
 
@@ -126,12 +140,12 @@ export function MenuFormModal({
       closeOnBackdrop={!isSubmitting}
       closeOnEscape={!isSubmitting}
       size="lg"
-      title={
-        isEditing
-          ? `Ubah Menu — ${editingMenu?.label}`
-          : 'Tambah Menu / Grup Baru'
+      title={`Ubah Menu — ${editingMenu?.label ?? ''}`}
+      description={
+        isProtected
+          ? 'Sesuaikan nama tampilan, ikon, atau urutan menu penting ini. Menu ini selalu tampil dan aktif.'
+          : 'Sesuaikan nama tampilan, ikon, urutan tampil, visibilitas, serta pembatasan peran untuk menu ini.'
       }
-      description="Sesuaikan nama tampilan, ikon, posisi grup, izin akses, serta peran yang dapat melihat menu ini."
       footer={
         <>
           <button
@@ -154,7 +168,7 @@ export function MenuFormModal({
                 <span>Menyimpan...</span>
               </>
             ) : (
-              <span>{isEditing ? 'Simpan Perubahan' : 'Buat Menu'}</span>
+              <span>Simpan Perubahan</span>
             )}
           </button>
         </>
@@ -193,92 +207,8 @@ export function MenuFormModal({
           </div>
 
           <div>
-            <label htmlFor="menu-key" className={labelCls}>
-              Kunci Menu (`menu_key`) *
-            </label>
-            <input
-              id="menu-key"
-              type="text"
-              value={values.menu_key}
-              disabled={isEditing || isSubmitting}
-              onChange={(e) => {
-                setValues((prev) => ({
-                  ...prev,
-                  menu_key: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''),
-                }));
-                if (fieldErrors.menu_key) {
-                  setFieldErrors((prev) => ({ ...prev, menu_key: undefined }));
-                }
-              }}
-              placeholder="Contoh: drive_raw_archive"
-              className={inputCls}
-            />
-            <p className={helperTextCls}>
-              {isEditing
-                ? 'Kunci sistem bersifat tetap.'
-                : 'Huruf kecil, angka, dan garis bawah.'}
-            </p>
-            {fieldErrors.menu_key ? (
-              <p className={errorCls}>{fieldErrors.menu_key}</p>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div>
-            <label htmlFor="menu-type" className={labelCls}>
-              Tipe Menu
-            </label>
-            <select
-              id="menu-type"
-              value={values.menu_type}
-              disabled={isEditing || isSubmitting}
-              onChange={(e) => {
-                const nextType = e.target.value as MenuType;
-                setValues((prev) => ({
-                  ...prev,
-                  menu_type: nextType,
-                  parent_id: nextType === 'group' ? null : prev.parent_id,
-                  route_path: nextType === 'group' ? '' : prev.route_path,
-                  open_in_new_tab: nextType === 'external',
-                }));
-              }}
-              className={selectCls}
-            >
-              <option value="item">Item Halaman Internal</option>
-              <option value="group">Grup (Folder Parent)</option>
-              <option value="external">Tautan Eksternal</option>
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="menu-parent" className={labelCls}>
-              Grup Induk (Parent)
-            </label>
-            <select
-              id="menu-parent"
-              value={canChooseParent ? (values.parent_id ?? '') : ''}
-              disabled={!canChooseParent || isSubmitting}
-              onChange={(e) =>
-                setValues((prev) => ({
-                  ...prev,
-                  parent_id: e.target.value || null,
-                }))
-              }
-              className={selectCls}
-            >
-              <option value="">Root (Menu Utama Level 1)</option>
-              {selectableParentRoots.map((root) => (
-                <option key={root.id} value={root.id}>
-                  Di dalam Grup: {root.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
             <label htmlFor="menu-sort-order" className={labelCls}>
-              Urutan (`sort_order`)
+              Urutan Tampil
             </label>
             <input
               id="menu-sort-order"
@@ -301,78 +231,104 @@ export function MenuFormModal({
           </div>
         </div>
 
-        {values.menu_type !== 'group' ? (
+        {canChooseParent || showPermissionField ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="menu-route-path" className={labelCls}>
-                {values.menu_type === 'external'
-                  ? 'URL Tujuan (https://...) *'
-                  : 'Rute Halaman (/dashboard/...) *'}
-              </label>
-              <input
-                id="menu-route-path"
-                type="text"
-                value={values.route_path}
-                disabled={isSystem || isSubmitting}
-                onChange={(e) => {
-                  setValues((prev) => ({ ...prev, route_path: e.target.value }));
-                  if (fieldErrors.route_path) {
-                    setFieldErrors((prev) => ({ ...prev, route_path: undefined }));
+            {canChooseParent ? (
+              <div>
+                <label htmlFor="menu-parent" className={labelCls}>
+                  Grup Induk
+                </label>
+                <select
+                  id="menu-parent"
+                  value={values.parent_id ?? ''}
+                  disabled={isSubmitting}
+                  onChange={(e) =>
+                    setValues((prev) => ({
+                      ...prev,
+                      parent_id: e.target.value || null,
+                    }))
                   }
-                }}
-                placeholder={
-                  values.menu_type === 'external'
-                    ? 'https://drive.google.com/...'
-                    : '/dashboard/projects'
-                }
-                className={inputCls}
-              />
-              {isSystem ? (
-                <p className={helperTextCls}>
-                  Rute menu bawaan sistem dipertahankan oleh backend.
-                </p>
-              ) : null}
-              {fieldErrors.route_path ? (
-                <p className={errorCls}>{fieldErrors.route_path}</p>
-              ) : null}
-            </div>
+                  className={selectCls}
+                >
+                  <option value="">Menu Utama (Level 1)</option>
+                  {selectableParentRoots.map((root) => (
+                    <option key={root.id} value={root.id}>
+                      Di dalam Grup: {root.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
 
-            <div>
-              <label htmlFor="menu-permission" className={labelCls}>
-                Izin Wajib (`required_permission_code`)
-              </label>
-              <select
-                id="menu-permission"
-                value={values.required_permission_code}
-                disabled={isSubmitting}
-                onChange={(e) =>
-                  setValues((prev) => ({
-                    ...prev,
-                    required_permission_code: e.target.value,
-                  }))
+            {showPermissionField ? (
+              <div>
+                <label htmlFor="menu-permission" className={labelCls}>
+                  Hak Akses Menu
+                </label>
+                <select
+                  id="menu-permission"
+                  value={values.required_permission_code}
+                  disabled={isSubmitting}
+                  onChange={(e) =>
+                    setValues((prev) => ({
+                      ...prev,
+                      required_permission_code: e.target.value,
+                    }))
+                  }
+                  className={selectCls}
+                >
+                  <option value="">Terbuka (sesuai pilihan peran)</option>
+                  {permissions.map((perm) => (
+                    <option key={perm.id} value={perm.code}>
+                      {perm.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        {showRouteField ? (
+          <div>
+            <label htmlFor="menu-route-path" className={labelCls}>
+              {values.menu_type === 'external'
+                ? 'URL Tujuan (https://...) *'
+                : 'Rute Halaman *'}
+            </label>
+            <input
+              id="menu-route-path"
+              type="text"
+              value={values.route_path}
+              disabled={isSubmitting}
+              onChange={(e) => {
+                setValues((prev) => ({ ...prev, route_path: e.target.value }));
+                if (fieldErrors.route_path) {
+                  setFieldErrors((prev) => ({ ...prev, route_path: undefined }));
                 }
-                className={selectCls}
-              >
-                <option value="">Tanpa izin spesifik (bebas / via role)</option>
-                {permissions.map((perm) => (
-                  <option key={perm.id} value={perm.code}>
-                    {perm.code} — {perm.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+              }}
+              placeholder={
+                values.menu_type === 'external'
+                  ? 'https://drive.google.com/...'
+                  : '/dashboard/projects'
+              }
+              className={inputCls}
+            />
+            {fieldErrors.route_path ? (
+              <p className={errorCls}>{fieldErrors.route_path}</p>
+            ) : null}
           </div>
         ) : null}
 
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className={labelCls}>Pilih Ikon Lucide</span>
-            <span className="inline-flex items-center gap-1.5 rounded bg-surface-subtle px-2 py-0.5 text-xs text-ink">
+            <span className={labelCls}>Pilih Ikon</span>
+            <span className="inline-flex items-center gap-1.5 rounded bg-surface-subtle px-2.5 py-1 text-xs font-medium text-ink">
               {createElement(getMenuIcon(values.icon_key), {
                 className: 'h-3.5 w-3.5 text-primary-ink',
                 'aria-hidden': true,
               })}
-              <code>{values.icon_key}</code>
+              <span>{activeIconLabel}</span>
             </span>
           </div>
 
@@ -405,72 +361,81 @@ export function MenuFormModal({
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-3">
-          <label className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] border border-border bg-surface-subtle/60 px-3.5 py-2.5 text-sm text-ink">
-            <input
-              type="checkbox"
-              checked={values.is_visible}
-              disabled={isSubmitting}
-              onChange={(e) =>
-                setValues((prev) => ({ ...prev, is_visible: e.target.checked }))
-              }
-              className="h-4 w-4 accent-primary"
-            />
-            <span>Tampilkan di bilah samping</span>
-          </label>
+        {!isProtected || values.menu_type === 'external' ? (
+          <div className="flex flex-wrap gap-3">
+            {!isProtected ? (
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] border border-border bg-surface-subtle/60 px-3.5 py-2.5 text-sm text-ink">
+                <input
+                  type="checkbox"
+                  checked={values.is_visible}
+                  disabled={isSubmitting}
+                  onChange={(e) =>
+                    setValues((prev) => ({
+                      ...prev,
+                      is_visible: e.target.checked,
+                    }))
+                  }
+                  className="h-4 w-4 accent-primary"
+                />
+                <span>Tampilkan di bilah samping</span>
+              </label>
+            ) : null}
 
-          {values.menu_type !== 'group' ? (
-            <label className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] border border-border bg-surface-subtle/60 px-3.5 py-2.5 text-sm text-ink">
-              <input
-                type="checkbox"
-                checked={values.open_in_new_tab}
-                disabled={isSubmitting}
-                onChange={(e) =>
-                  setValues((prev) => ({
-                    ...prev,
-                    open_in_new_tab: e.target.checked,
-                  }))
-                }
-                className="h-4 w-4 accent-primary"
-              />
-              <span>Buka di tab baru</span>
-            </label>
-          ) : null}
-        </div>
-
-        <div className="space-y-2 border-t border-border pt-3">
-          <p className="text-sm font-medium text-ink">
-            Pembatasan Peran Khusus (Opsional)
-          </p>
-          <p className="text-xs text-ink-muted">
-            Jika tidak ada peran yang dicentang, menu muncul untuk semua pengguna
-            yang memenuhi izin wajibnya.
-          </p>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {roles.map((role) => {
-              const checked = values.role_ids.includes(role.id);
-              return (
-                <label
-                  key={role.id}
-                  className={`flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] border px-3 py-2 text-xs transition-colors ${
-                    checked
-                      ? 'border-primary/45 bg-primary-soft/45 font-medium text-ink'
-                      : 'border-border bg-surface-subtle/40 text-ink-muted'
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    disabled={isSubmitting}
-                    onChange={() => toggleRoleScope(role.id)}
-                    className="h-4 w-4 shrink-0 accent-primary"
-                  />
-                  <span className="truncate">{role.name}</span>
-                </label>
-              );
-            })}
+            {values.menu_type === 'external' ? (
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] border border-border bg-surface-subtle/60 px-3.5 py-2.5 text-sm text-ink">
+                <input
+                  type="checkbox"
+                  checked={values.open_in_new_tab}
+                  disabled={isSubmitting}
+                  onChange={(e) =>
+                    setValues((prev) => ({
+                      ...prev,
+                      open_in_new_tab: e.target.checked,
+                    }))
+                  }
+                  className="h-4 w-4 accent-primary"
+                />
+                <span>Buka di tab baru</span>
+              </label>
+            ) : null}
           </div>
-        </div>
+        ) : null}
+
+        {!isProtected && roles.length > 0 ? (
+          <div className="space-y-2 border-t border-border pt-3">
+            <p className="text-sm font-medium text-ink">
+              Pembatasan Peran Khusus (Opsional)
+            </p>
+            <p className="text-xs text-ink-muted">
+              Jika tidak ada peran yang dicentang, menu tampil untuk semua peran
+              yang diizinkan.
+            </p>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {roles.map((role) => {
+                const checked = values.role_ids.includes(role.id);
+                return (
+                  <label
+                    key={role.id}
+                    className={`flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] border px-3 py-2 text-xs transition-colors ${
+                      checked
+                        ? 'border-primary/45 bg-primary-soft/45 font-medium text-ink'
+                        : 'border-border bg-surface-subtle/40 text-ink-muted'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={isSubmitting}
+                      onChange={() => toggleRoleScope(role.id)}
+                      className="h-4 w-4 shrink-0 accent-primary"
+                    />
+                    <span className="truncate">{role.name}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
       </form>
     </Modal>
   );

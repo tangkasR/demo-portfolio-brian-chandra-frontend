@@ -13,7 +13,10 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react';
-import { useAdminSession } from '@/components/AdminSessionProvider';
+import {
+  useAdminSession,
+  useCurrentMenuTitle,
+} from '@/components/AdminSessionProvider';
 import {
   AccessDeniedView,
   ConfirmDeleteModal,
@@ -56,6 +59,7 @@ function ProjectsPageContent({
   canUpdate: boolean;
   canDelete: boolean;
 }) {
+  const pageTitle = useCurrentMenuTitle('Proyek & Galeri Media');
   const [page, setPage] = useState(1);
   const [filter, setFilter] = useState<ProjectFilter>('all');
 
@@ -309,7 +313,7 @@ function ProjectsPageContent({
       <header className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-ink">
-            Proyek &amp; Galeri Media
+            {pageTitle}
           </h1>
           <p className="mt-1.5 text-sm text-ink-muted">
             Kelola katalog proyek acara/pernikahan, sampul (auto &le; 3 MB), 1

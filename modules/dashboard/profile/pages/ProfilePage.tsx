@@ -3,7 +3,10 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import Image from 'next/image';
 import { Loader2, Save, Trash2, Upload } from 'lucide-react';
-import { useAdminSession } from '@/components/AdminSessionProvider';
+import {
+  useAdminSession,
+  useCurrentMenuTitle,
+} from '@/components/AdminSessionProvider';
 import {
   AccessDeniedView,
   DashboardListSkeleton,
@@ -612,6 +615,7 @@ function ProfileFormEditor({
 }
 
 function ProfilePageContent({ canUpdate }: { canUpdate: boolean }) {
+  const pageTitle = useCurrentMenuTitle('Profil Fotografer');
   const { data, isLoading, isError, error, refetch } = useAdminProfileQuery();
 
   if (isError && isApiError(error) && error.status === 403) {
@@ -622,7 +626,7 @@ function ProfilePageContent({ canUpdate }: { canUpdate: boolean }) {
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="border-b border-border pb-5">
         <h1 className="text-2xl font-semibold tracking-tight text-ink">
-          Profil Fotografer
+          {pageTitle}
         </h1>
         <p className="mt-1.5 text-sm text-ink-muted">
           Perbarui identitas personal, kontak pemesanan, tautan media sosial,

@@ -105,16 +105,52 @@ export const singleRoleDetailEnvelopeSchema = z
     return parsed.data;
   });
 
-export const createRoleFormSchema = z.object({
-  code: z
-    .string()
+export function slugifyRoleCode(name: string): string {
+  const normalized = name
     .trim()
-    .min(2, 'Kode peran minimal 2 karakter.')
-    .max(63, 'Kode peran maksimal 63 karakter.')
-    .regex(
-      /^[a-z][a-z0-9_]{1,62}$/,
-      'Kode peran wajib huruf kecil, angka, atau garis bawah (diawali huruf).',
-    ),
+    .toLowerCase()
+    .replace(/\s+/g, '_')
+    .replace(/[^a-z0-9_]/g, '')
+    .replace(/_+/g, '_')
+    .replace(/^_+|_+$/g, '');
+
+  if (!normalized) {
+    return '';
+  }
+
+  const prefixed = /^[a-z]/.test(normalized)
+    ? normalized
+    : `role_${normalized}`;
+  return prefixed.slice(0, 63);
+}
+
+export const createRoleFormSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, 'Nama peran minimal 2 karakter.')
+      .max(100, 'Nama peran maksimal 100 karakter.'),
+    description: z
+      .string()
+      .trim()
+      .max(500, 'Deskripsi peran maksimal 500 karakter.')
+      .optional()
+      .default(''),
+    is_active: z.boolean().default(true),
+    permission_codes: z.array(z.string()).default([]),
+  })
+  .superRefine((data, ctx) => {
+    if (slugifyRoleCode(data.name).length < 2) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['name'],
+        message: 'Nama peran harus mengandung minimal 2 huruf atau angka.',
+      });
+    }
+  });
+
+export const updateRoleFormSchema = z.object({
   name: z
     .string()
     .trim()
@@ -129,8 +165,6 @@ export const createRoleFormSchema = z.object({
   is_active: z.boolean().default(true),
   permission_codes: z.array(z.string()).default([]),
 });
-
-export const updateRoleFormSchema = createRoleFormSchema.omit({ code: true });
 
 export type RoleFormValues = {
   code: string;

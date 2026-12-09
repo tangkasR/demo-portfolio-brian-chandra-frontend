@@ -15,7 +15,6 @@ import {
   buttonPrimaryCls,
   buttonSecondaryCls,
   errorCls,
-  helperTextCls,
   inputCls,
   labelCls,
 } from '@/utils/form-styles';
@@ -120,14 +119,16 @@ export function UserFormModal({
       password: values.password,
       full_name: parsed.data.full_name,
       email: parsed.data.email,
-      is_active: parsed.data.is_active,
+      is_active: isEditingSelf ? true : parsed.data.is_active,
       is_super_admin: parsed.data.is_super_admin,
       role_ids: parsed.data.role_ids,
     });
   };
 
   const selectableRoles = roles.filter(
-    (role) => role.is_active || values.role_ids.includes(role.id),
+    (role) =>
+      (role.is_active || values.role_ids.includes(role.id)) &&
+      (canAssignSuperAdmin || role.code !== 'super_admin'),
   );
 
   return (
@@ -181,32 +182,33 @@ export function UserFormModal({
       >
         {serverError ? <StatusBanner variant="error" message={serverError} /> : null}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="user-username" className={labelCls}>
-              Nama Pengguna (Username) *
-            </label>
-            <input
-              id="user-username"
-              type="text"
-              value={values.username}
-              disabled={isEditing || isSubmitting}
-              onChange={(e) => {
-                setValues((prev) => ({ ...prev, username: e.target.value }));
-                if (fieldErrors.username) {
-                  setFieldErrors((prev) => ({ ...prev, username: undefined }));
-                }
-              }}
-              placeholder="Contoh: nadia.editor"
-              className={inputCls}
-            />
-            {isEditing ? (
-              <p className={helperTextCls}>Username tidak dapat diubah.</p>
-            ) : null}
-            {fieldErrors.username ? (
-              <p className={errorCls}>{fieldErrors.username}</p>
-            ) : null}
-          </div>
+        <div
+          className={`grid grid-cols-1 gap-4 ${isEditing ? '' : 'sm:grid-cols-2'}`}
+        >
+          {!isEditing ? (
+            <div>
+              <label htmlFor="user-username" className={labelCls}>
+                Nama Pengguna (Username) *
+              </label>
+              <input
+                id="user-username"
+                type="text"
+                value={values.username}
+                disabled={isSubmitting}
+                onChange={(e) => {
+                  setValues((prev) => ({ ...prev, username: e.target.value }));
+                  if (fieldErrors.username) {
+                    setFieldErrors((prev) => ({ ...prev, username: undefined }));
+                  }
+                }}
+                placeholder="Contoh: nadia.editor"
+                className={inputCls}
+              />
+              {fieldErrors.username ? (
+                <p className={errorCls}>{fieldErrors.username}</p>
+              ) : null}
+            </div>
+          ) : null}
 
           <div>
             <label htmlFor="user-fullname" className={labelCls}>
@@ -298,41 +300,33 @@ export function UserFormModal({
 
         <div className="space-y-2.5 border-t border-border pt-3">
           <p className="text-sm font-medium text-ink">
-            Peran Pengguna {values.is_super_admin ? '(Opsional untuk Super Admin)' : '*'}
+            Peran Pengguna{' '}
+            {values.is_super_admin ? '(Opsional untuk Super Admin)' : '*'}
           </p>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {selectableRoles.map((role) => {
               const checked = values.role_ids.includes(role.id);
-              const disabledSuperRole =
-                role.code === 'super_admin' && !canAssignSuperAdmin;
 
               return (
                 <label
                   key={role.id}
-                  className={`flex items-start gap-2.5 rounded-[var(--radius-sm)] border p-3 text-xs transition-colors ${
+                  className={`flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] border p-3 text-xs transition-colors ${
                     checked
                       ? 'border-primary/45 bg-primary-soft/45'
                       : 'border-border bg-surface-subtle/40'
-                  } ${
-                    disabledSuperRole
-                      ? 'cursor-not-allowed opacity-60'
-                      : 'cursor-pointer'
                   }`}
                 >
                   <input
                     type="checkbox"
                     checked={checked}
-                    disabled={disabledSuperRole || isSubmitting}
+                    disabled={isSubmitting}
                     onChange={() => toggleRole(role.id)}
-                    className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+                    className="h-4 w-4 shrink-0 accent-primary"
                   />
-                  <div className="min-w-0">
-                    <p className="font-semibold text-ink">{role.name}</p>
-                    <p className="font-mono text-[10px] text-ink-muted">
-                      {role.code}
-                    </p>
-                  </div>
+                  <span className="min-w-0 truncate font-semibold text-ink">
+                    {role.name}
+                  </span>
                 </label>
               );
             })}
@@ -342,46 +336,46 @@ export function UserFormModal({
           ) : null}
         </div>
 
-        <div className="space-y-2 border-t border-border pt-3">
-          <label
-            className={`flex items-center gap-2.5 rounded-[var(--radius-sm)] border border-border bg-surface-subtle/60 px-3.5 py-2.5 text-sm text-ink ${
-              isEditingSelf ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'
-            }`}
-          >
-            <input
-              type="checkbox"
-              checked={values.is_active}
-              disabled={isEditingSelf || isSubmitting}
-              onChange={(e) =>
-                setValues((prev) => ({ ...prev, is_active: e.target.checked }))
-              }
-              className="h-4 w-4 accent-primary"
-            />
-            <span>
-              Akun aktif (dapat masuk ke dasbor)
-              {isEditingSelf ? ' — tidak dapat menonaktifkan akun sendiri' : ''}
-            </span>
-          </label>
+        {!isEditingSelf || canAssignSuperAdmin ? (
+          <div className="space-y-2 border-t border-border pt-3">
+            {!isEditingSelf ? (
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] border border-border bg-surface-subtle/60 px-3.5 py-2.5 text-sm text-ink">
+                <input
+                  type="checkbox"
+                  checked={values.is_active}
+                  disabled={isSubmitting}
+                  onChange={(e) =>
+                    setValues((prev) => ({
+                      ...prev,
+                      is_active: e.target.checked,
+                    }))
+                  }
+                  className="h-4 w-4 accent-primary"
+                />
+                <span>Akun aktif (dapat masuk ke dasbor)</span>
+              </label>
+            ) : null}
 
-          {canAssignSuperAdmin ? (
-            <label className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] border border-border bg-surface-subtle/60 px-3.5 py-2.5 text-sm text-ink">
-              <input
-                type="checkbox"
-                checked={values.is_super_admin}
-                disabled={isSubmitting}
-                onChange={(e) =>
-                  setValues((prev) => ({
-                    ...prev,
-                    is_super_admin: e.target.checked,
-                  }))
-                }
-                className="h-4 w-4 accent-primary"
-              />
-              <Shield className="h-4 w-4 text-primary-ink" aria-hidden="true" />
-              <span>Berikan hak Super Admin penuh (*)</span>
-            </label>
-          ) : null}
-        </div>
+            {canAssignSuperAdmin ? (
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-[var(--radius-sm)] border border-border bg-surface-subtle/60 px-3.5 py-2.5 text-sm text-ink">
+                <input
+                  type="checkbox"
+                  checked={values.is_super_admin}
+                  disabled={isSubmitting}
+                  onChange={(e) =>
+                    setValues((prev) => ({
+                      ...prev,
+                      is_super_admin: e.target.checked,
+                    }))
+                  }
+                  className="h-4 w-4 accent-primary"
+                />
+                <Shield className="h-4 w-4 text-primary-ink" aria-hidden="true" />
+                <span>Berikan hak Super Admin penuh</span>
+              </label>
+            ) : null}
+          </div>
+        ) : null}
       </form>
     </Modal>
   );

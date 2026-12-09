@@ -75,8 +75,10 @@ export function useDeleteRoleMutation() {
 
   return useMutation({
     mutationFn: deleteAdminRole,
-    onSuccess: () => {
+    onSuccess: (_data, deletedId) => {
+      queryClient.removeQueries({ queryKey: rolesKeys.detail(deletedId) });
       queryClient.invalidateQueries({ queryKey: rolesKeys.all });
+      queryClient.invalidateQueries({ queryKey: rolesKeys.permissions() });
       queryClient.invalidateQueries({ queryKey: authKeys.me() });
     },
   });

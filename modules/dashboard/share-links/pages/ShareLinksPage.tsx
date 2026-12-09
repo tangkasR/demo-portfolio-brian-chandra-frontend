@@ -10,7 +10,10 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react';
-import { useAdminSession } from '@/components/AdminSessionProvider';
+import {
+  useAdminSession,
+  useCurrentMenuTitle,
+} from '@/components/AdminSessionProvider';
 import {
   AccessDeniedView,
   ConfirmDeleteModal,
@@ -47,6 +50,7 @@ function ShareLinksPageContent({
   canUpdate: boolean;
   canDelete: boolean;
 }) {
+  const pageTitle = useCurrentMenuTitle('Tautan Klien & Pemantauan IP');
   const { data: links = [], dataUpdatedAt, isLoading, isError, error, refetch } =
     useAdminShareLinksQuery();
   const createMutation = useCreateShareLinkMutation();
@@ -172,7 +176,7 @@ function ShareLinksPageContent({
       <header className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-ink">
-            Tautan Klien &amp; Pemantauan IP
+            {pageTitle}
           </h1>
           <p className="mt-1.5 text-sm text-ink-muted">
             Buat tautan pribadi /portfolio/[token] untuk klien, pantau aktivitas

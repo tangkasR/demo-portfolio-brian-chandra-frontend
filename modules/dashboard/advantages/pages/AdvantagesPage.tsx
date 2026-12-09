@@ -2,7 +2,10 @@
 
 import { useState } from 'react';
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useAdminSession } from '@/components/AdminSessionProvider';
+import {
+  useAdminSession,
+  useCurrentMenuTitle,
+} from '@/components/AdminSessionProvider';
 import {
   AccessDeniedView,
   ConfirmDeleteModal,
@@ -38,6 +41,7 @@ function AdvantagesPageContent({
   canUpdate: boolean;
   canDelete: boolean;
 }) {
+  const pageTitle = useCurrentMenuTitle('Keunggulan Studio');
   const { data: advantages = [], isLoading, isError, error, refetch } =
     useAdminAdvantagesQuery();
   const createMutation = useCreateAdvantageMutation();
@@ -173,7 +177,7 @@ function AdvantagesPageContent({
       <header className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-ink">
-            Keunggulan Studio
+            {pageTitle}
           </h1>
           <p className="mt-1.5 text-sm text-ink-muted">
             Kelola poin keunggulan pendekatan fotografi dan atur urutan

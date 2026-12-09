@@ -2,7 +2,10 @@
 
 import { useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { useAdminSession } from '@/components/AdminSessionProvider';
+import {
+  useAdminSession,
+  useCurrentMenuTitle,
+} from '@/components/AdminSessionProvider';
 import {
   AccessDeniedView,
   ConfirmDeleteModal,
@@ -37,6 +40,7 @@ function WorkflowsPageContent({
   canUpdate: boolean;
   canDelete: boolean;
 }) {
+  const pageTitle = useCurrentMenuTitle('Alur Kerja Studio');
   const { data: workflows = [], isLoading, isError, error, refetch } =
     useAdminWorkflowsQuery();
   const createMutation = useCreateWorkflowMutation();
@@ -141,7 +145,7 @@ function WorkflowsPageContent({
       <header className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-ink">
-            Alur Kerja Studio
+            {pageTitle}
           </h1>
           <p className="mt-1.5 text-sm text-ink-muted">
             Kelola urutan tahapan kerja dari konsultasi awal hingga penyerahan

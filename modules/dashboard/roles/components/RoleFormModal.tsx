@@ -7,6 +7,7 @@ import { StatusBanner } from '@/components/StatusFeedback';
 import {
   RESOURCE_LABELS,
   createRoleFormSchema,
+  slugifyRoleCode,
   updateRoleFormSchema,
   type AdminRoleDetail,
   type PermissionItem,
@@ -16,7 +17,6 @@ import {
   buttonPrimaryCls,
   buttonSecondaryCls,
   errorCls,
-  helperTextCls,
   inputCls,
   labelCls,
   textareaCls,
@@ -46,8 +46,7 @@ export function RoleFormModal({
   const isLockedSuperAdmin =
     isSystemRole && editingRole?.code === 'super_admin';
 
-  const [values, setValues] = useState<RoleFormValues>(() => ({
-    code: editingRole?.code ?? '',
+  const [values, setValues] = useState<Omit<RoleFormValues, 'code'>>(() => ({
     name: editingRole?.name ?? '',
     description: editingRole?.description ?? '',
     is_active: editingRole?.is_active ?? true,
@@ -57,7 +56,7 @@ export function RoleFormModal({
   }));
 
   const [fieldErrors, setFieldErrors] = useState<
-    Partial<Record<'code' | 'name' | 'description', string>>
+    Partial<Record<'name' | 'description', string>>
   >({});
 
   const groupedPermissions = useMemo(() => {
@@ -126,23 +125,14 @@ export function RoleFormModal({
     event.preventDefault();
 
     const parsed = isEditing
-      ? updateRoleFormSchema.safeParse({
-          name: values.name,
-          description: values.description,
-          is_active: values.is_active,
-          permission_codes: values.permission_codes,
-        })
+      ? updateRoleFormSchema.safeParse(values)
       : createRoleFormSchema.safeParse(values);
 
     if (!parsed.success) {
-      const nextErrors: Partial<Record<'code' | 'name' | 'description', string>> =
-        {};
+      const nextErrors: Partial<Record<'name' | 'description', string>> = {};
       for (const issue of parsed.error.issues) {
         const key = issue.path[0];
-        if (
-          (key === 'code' || key === 'name' || key === 'description') &&
-          !nextErrors[key]
-        ) {
+        if ((key === 'name' || key === 'description') && !nextErrors[key]) {
           nextErrors[key] = issue.message;
         }
       }
@@ -152,7 +142,7 @@ export function RoleFormModal({
 
     setFieldErrors({});
     onSubmitValues({
-      code: values.code.trim(),
+      code: editingRole?.code ?? slugifyRoleCode(parsed.data.name),
       name: parsed.data.name,
       description: parsed.data.description,
       is_active: parsed.data.is_active,
@@ -170,7 +160,7 @@ export function RoleFormModal({
       closeOnEscape={!isSubmitting}
       size="lg"
       title={isEditing ? `Ubah Peran — ${editingRole?.name}` : 'Tambah Peran Baru'}
-      description="Atur identitas peran serta hak akses spesifik pada masing-masing modul CMS."
+      description="Atur identitas peran serta hak akses spesifik pada masing-masing modul."
       footer={
         <>
           <button
@@ -205,58 +195,30 @@ export function RoleFormModal({
         {isLockedSuperAdmin ? (
           <StatusBanner
             variant="warning"
-            message="Peran sistem Super Admin selalu memiliki seluruh izin (*) dan selalu aktif. Anda tetap dapat menyesuaikan nama tampilan serta deskripsinya."
+            message="Peran sistem Super Admin otomatis memiliki akses penuh ke seluruh modul. Anda dapat menyesuaikan nama tampilan dan deskripsinya di bawah ini."
           />
         ) : null}
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="role-code" className={labelCls}>
-              Kode Peran (Slug) *
-            </label>
-            <input
-              id="role-code"
-              type="text"
-              value={values.code}
-              disabled={isEditing || isSubmitting}
-              onChange={(e) =>
-                setValues((prev) => ({
-                  ...prev,
-                  code: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''),
-                }))
+        <div>
+          <label htmlFor="role-name" className={labelCls}>
+            Nama Tampilan Peran *
+          </label>
+          <input
+            id="role-name"
+            type="text"
+            value={values.name}
+            disabled={isSubmitting}
+            onChange={(e) => {
+              const next = e.target.value;
+              setValues((prev) => ({ ...prev, name: next }));
+              if (fieldErrors.name) {
+                setFieldErrors((prev) => ({ ...prev, name: undefined }));
               }
-              placeholder="Contoh: gallery_assistant"
-              className={inputCls}
-            />
-            <p className={helperTextCls}>
-              {isEditing
-                ? 'Kode peran bersifat tetap setelah dibuat.'
-                : 'Huruf kecil, angka, dan garis bawah (mis. content_editor).'}
-            </p>
-            {fieldErrors.code ? <p className={errorCls}>{fieldErrors.code}</p> : null}
-          </div>
-
-          <div>
-            <label htmlFor="role-name" className={labelCls}>
-              Nama Tampilan Peran *
-            </label>
-            <input
-              id="role-name"
-              type="text"
-              value={values.name}
-              disabled={isSubmitting}
-              onChange={(e) => {
-                const next = e.target.value;
-                setValues((prev) => ({ ...prev, name: next }));
-                if (fieldErrors.name) {
-                  setFieldErrors((prev) => ({ ...prev, name: undefined }));
-                }
-              }}
-              placeholder="Contoh: Asisten Galeri"
-              className={inputCls}
-            />
-            {fieldErrors.name ? <p className={errorCls}>{fieldErrors.name}</p> : null}
-          </div>
+            }}
+            placeholder="Contoh: Asisten Galeri"
+            className={inputCls}
+          />
+          {fieldErrors.name ? <p className={errorCls}>{fieldErrors.name}</p> : null}
         </div>
 
         <div>
@@ -297,57 +259,57 @@ export function RoleFormModal({
           </label>
         ) : null}
 
-        <div className="space-y-3 border-t border-border pt-4">
-          <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-            <div>
-              <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
-                <Shield className="h-4 w-4 text-primary-ink" aria-hidden="true" />
-                <span>
-                  Matriks Izin ({values.permission_codes.length} dari{' '}
-                  {permissions.length} dipilih)
-                </span>
-              </h3>
-              <p className="text-xs text-ink-muted">
-                Pilih tindakan yang diizinkan per modul.
-              </p>
+        {!isLockedSuperAdmin ? (
+          <div className="space-y-3 border-t border-border pt-4">
+            <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+              <div>
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
+                  <Shield className="h-4 w-4 text-primary-ink" aria-hidden="true" />
+                  <span>
+                    Daftar Hak Akses ({values.permission_codes.length} dari{' '}
+                    {permissions.length} dipilih)
+                  </span>
+                </h3>
+                <p className="text-xs text-ink-muted">
+                  Pilih tindakan yang diizinkan per modul.
+                </p>
+              </div>
+
+              {permissions.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={toggleAllPermissions}
+                  disabled={isSubmitting}
+                  className={buttonSecondaryCls}
+                >
+                  {permissions.every((p) => selectedSet.has(p.code))
+                    ? 'Kosongkan Semua'
+                    : 'Pilih Semua'}
+                </button>
+              ) : null}
             </div>
 
-            {!isLockedSuperAdmin && permissions.length > 0 ? (
-              <button
-                type="button"
-                onClick={toggleAllPermissions}
-                disabled={isSubmitting}
-                className={buttonSecondaryCls}
-              >
-                {permissions.every((p) => selectedSet.has(p.code))
-                  ? 'Kosongkan Semua'
-                  : 'Pilih Semua Izin'}
-              </button>
-            ) : null}
-          </div>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {groupedPermissions.map((group) => {
+                const groupAllChecked = group.items.every((item) =>
+                  selectedSet.has(item.code),
+                );
+                const groupCount = group.items.filter((item) =>
+                  selectedSet.has(item.code),
+                ).length;
 
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {groupedPermissions.map((group) => {
-              const groupAllChecked = group.items.every((item) =>
-                selectedSet.has(item.code),
-              );
-              const groupCount = group.items.filter((item) =>
-                selectedSet.has(item.code),
-              ).length;
-
-              return (
-                <div
-                  key={group.resource}
-                  className="rounded-[var(--radius-sm)] border border-border bg-surface-subtle/40 p-3.5"
-                >
-                  <div className="flex items-center justify-between gap-2 border-b border-border/80 pb-2">
-                    <span className="text-xs font-semibold text-ink">
-                      {group.label}{' '}
-                      <span className="font-normal tabular-nums text-ink-muted">
-                        ({groupCount}/{group.items.length})
+                return (
+                  <div
+                    key={group.resource}
+                    className="rounded-[var(--radius-sm)] border border-border bg-surface-subtle/40 p-3.5"
+                  >
+                    <div className="flex items-center justify-between gap-2 border-b border-border/80 pb-2">
+                      <span className="text-xs font-semibold text-ink">
+                        {group.label}{' '}
+                        <span className="font-normal tabular-nums text-ink-muted">
+                          ({groupCount}/{group.items.length})
+                        </span>
                       </span>
-                    </span>
-                    {!isLockedSuperAdmin ? (
                       <button
                         type="button"
                         onClick={() => toggleResourceGroup(group.items)}
@@ -360,41 +322,36 @@ export function RoleFormModal({
                         )}
                         <span>{groupAllChecked ? 'Lepas' : 'Semua'}</span>
                       </button>
-                    ) : null}
-                  </div>
+                    </div>
 
-                  <div className="mt-2.5 space-y-2">
-                    {group.items.map((perm) => {
-                      const checked = selectedSet.has(perm.code);
-                      return (
-                        <label
-                          key={perm.id}
-                          className={`flex items-start gap-2.5 text-xs ${
-                            isLockedSuperAdmin ? 'cursor-default opacity-85' : 'cursor-pointer'
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            disabled={isLockedSuperAdmin || isSubmitting}
-                            onChange={() => togglePermission(perm.code)}
-                            className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
-                          />
-                          <div className="min-w-0">
-                            <p className="font-medium text-ink">{perm.label}</p>
-                            <code className="font-mono text-[10px] text-ink-muted">
-                              {perm.code}
-                            </code>
-                          </div>
-                        </label>
-                      );
-                    })}
+                    <div className="mt-2.5 space-y-2">
+                      {group.items.map((perm) => {
+                        const checked = selectedSet.has(perm.code);
+                        return (
+                          <label
+                            key={perm.id}
+                            className="flex cursor-pointer items-center gap-2.5 text-xs"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              disabled={isSubmitting}
+                              onChange={() => togglePermission(perm.code)}
+                              className="h-4 w-4 shrink-0 accent-primary"
+                            />
+                            <span className="font-medium text-ink">
+                              {perm.label}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
-        </div>
+        ) : null}
       </form>
     </Modal>
   );

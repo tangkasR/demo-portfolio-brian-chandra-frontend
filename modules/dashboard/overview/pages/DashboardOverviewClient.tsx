@@ -17,7 +17,10 @@ import {
   UserRound,
   Users,
 } from 'lucide-react';
-import { useAdminSession } from '@/components/AdminSessionProvider';
+import {
+  useAdminSession,
+  useCurrentMenuTitle,
+} from '@/components/AdminSessionProvider';
 import { StatusBanner } from '@/components/StatusFeedback';
 import { isApiError } from '@/lib/api-client';
 import type { AdminNavigationNode } from '@/lib/rbac';
@@ -127,6 +130,7 @@ function collectMenuLabelByPath(
 }
 
 export function DashboardOverviewClient() {
+  const pageTitle = useCurrentMenuTitle('Ringkasan Studio');
   const { admin, roles, menus, isSuperAdmin, can } = useAdminSession();
   const canReadDashboard = can('dashboard:read');
 
@@ -226,7 +230,7 @@ export function DashboardOverviewClient() {
       <section className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-            Ringkasan Studio
+            {pageTitle}
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm text-ink-muted">
             Selamat datang,{' '}

@@ -152,6 +152,38 @@ export type MenuFormValues = {
   role_ids: string[];
 };
 
+const PROTECTED_MENU_KEYS = new Set([
+  'access_control',
+  'rbac_users',
+  'rbac_roles',
+  'rbac_menus',
+]);
+
+const PROTECTED_MENU_PATHS = new Set([
+  '/dashboard/users',
+  '/dashboard/roles',
+  '/dashboard/menus',
+]);
+
+export function isProtectedAdminMenu(
+  node: Pick<AdminMenuConfigNode, 'menu_key' | 'route_path' | 'parent_id'>,
+  rootMenus: readonly AdminMenuConfigNode[] = [],
+): boolean {
+  if (PROTECTED_MENU_KEYS.has(node.menu_key)) {
+    return true;
+  }
+  if (node.route_path && PROTECTED_MENU_PATHS.has(node.route_path)) {
+    return true;
+  }
+  if (node.parent_id) {
+    const parent = rootMenus.find((root) => root.id === node.parent_id);
+    if (parent && PROTECTED_MENU_KEYS.has(parent.menu_key)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function validateMenuForm(
   values: MenuFormValues,
   options: { isEditing: boolean; isSystem: boolean },

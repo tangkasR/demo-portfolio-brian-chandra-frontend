@@ -7,8 +7,10 @@ import {
   useMemo,
   type ReactNode,
 } from 'react';
+import { usePathname } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  findActiveNavigationNode,
   hasAnyPermission,
   hasPermission,
   type AdminNavigationNode,
@@ -99,4 +101,14 @@ export function useAdminSession(): AdminSessionContextValue {
     );
   }
   return context;
+}
+
+export function useCurrentMenuTitle(fallback: string): string {
+  const pathname = usePathname();
+  const { menus } = useAdminSession();
+
+  return useMemo(() => {
+    const active = findActiveNavigationNode(menus, pathname);
+    return active?.label || fallback;
+  }, [menus, pathname, fallback]);
 }

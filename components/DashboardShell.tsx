@@ -93,7 +93,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const [drawerOpenPath, setDrawerOpenPath] = useState<string | null>(null);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [collapsedGroupIds, setCollapsedGroupIds] = useState<Set<string>>(
+  const [expandedGroupIds, setExpandedGroupIds] = useState<Set<string>>(
     () => new Set(),
   );
 
@@ -122,13 +122,20 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   }, [mobileMenuOpen]);
 
   const activeNav = findActiveNavigationNode(menus, pathname);
+
+  useEffect(() => {
+    if (activeNav?.label) {
+      document.title = `${activeNav.label} | Brian Chandra Photography`;
+    }
+  }, [activeNav?.label]);
+
   const adminDisplayName = admin.full_name || admin.name || admin.username;
   const adminRoleLabel = isSuperAdmin
     ? 'Super Admin'
     : admin.roles[0]?.name || admin.role || 'Admin';
 
   const toggleGroup = (groupId: string) => {
-    setCollapsedGroupIds((prev) => {
+    setExpandedGroupIds((prev) => {
       const next = new Set(prev);
       if (next.has(groupId)) {
         next.delete(groupId);
@@ -271,7 +278,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           }
 
           const GroupIcon = getMenuIcon(node.icon_key);
-          const isGroupOpen = !collapsedGroupIds.has(node.id);
+          const isGroupOpen = expandedGroupIds.has(node.id);
 
           return (
             <div key={node.id} className="pt-3 first:pt-0">

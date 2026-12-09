@@ -3,7 +3,10 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { Layers, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useAdminSession } from '@/components/AdminSessionProvider';
+import {
+  useAdminSession,
+  useCurrentMenuTitle,
+} from '@/components/AdminSessionProvider';
 import {
   AccessDeniedView,
   ConfirmDeleteModal,
@@ -50,6 +53,7 @@ function GearsPageContent({
   canUpdate: boolean;
   canDelete: boolean;
 }) {
+  const pageTitle = useCurrentMenuTitle('Perangkat Produksi');
   const { data: gears = [], isLoading, isError, error, refetch } =
     useAdminGearsQuery();
 
@@ -257,7 +261,7 @@ function GearsPageContent({
       <header className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-ink">
-            Perangkat Produksi
+            {pageTitle}
           </h1>
           <p className="mt-1.5 text-sm text-ink-muted">
             Kelola kategori peralatan (mis. Camera, Lensa) beserta daftar item

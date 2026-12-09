@@ -2,7 +2,10 @@
 
 import { useState } from 'react';
 import { KeyRound, Lock, Pencil, Plus, Trash2, Users } from 'lucide-react';
-import { useAdminSession } from '@/components/AdminSessionProvider';
+import {
+  useAdminSession,
+  useCurrentMenuTitle,
+} from '@/components/AdminSessionProvider';
 import {
   AccessDeniedView,
   ConfirmDeleteModal,
@@ -40,6 +43,7 @@ function RolesPageContent({
   canUpdate: boolean;
   canDelete: boolean;
 }) {
+  const pageTitle = useCurrentMenuTitle('Peran & Matriks Izin');
   const {
     data: roles = [],
     isLoading: rolesLoading,
@@ -62,7 +66,7 @@ function RolesPageContent({
   );
   const [modalError, setModalError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
-    variant: 'success' | 'error';
+    variant: 'success' | 'error' | 'warning';
     message: string;
   } | null>(null);
 
@@ -94,6 +98,23 @@ function RolesPageContent({
     } finally {
       setLoadingRoleId(null);
     }
+  };
+
+  const handleRequestDelete = (role: AdminRoleSummaryRow) => {
+    if (role.is_system) {
+      return;
+    }
+
+    if (role.user_count > 0) {
+      setFeedback({
+        variant: 'warning',
+        message: `Peran "${role.name}" tidak dapat dihapus karena masih digunakan oleh ${role.user_count} akun pengguna. Ubah atau lepaskan peran pada akun pengguna terkait terlebih dahulu.`,
+      });
+      return;
+    }
+
+    setFeedback(null);
+    setDeletingRole(role);
   };
 
   const handleSubmitForm = (values: RoleFormValues) => {
@@ -156,7 +177,7 @@ function RolesPageContent({
         setDeletingRole(null);
         setFeedback({
           variant: 'success',
-          message: `Peran "${roleName}" berhasil dihapus.`,
+          message: `Peran "${roleName}" beserta seluruh hak aksesnya berhasil dihapus.`,
         });
       },
       onError: (err) => {
@@ -176,11 +197,11 @@ function RolesPageContent({
       <header className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-ink">
-            Peran &amp; Matriks Izin (RBAC)
+            {pageTitle}
           </h1>
           <p className="mt-1.5 text-sm text-ink-muted">
-            Kelola peran kolaborator dan tentukan hak akses baca, tambah, ubah,
-            serta hapus untuk setiap modul admin.
+            Kelola peran kolaborator dan tentukan hak akses untuk setiap modul
+            admin.
           </p>
         </div>
 
@@ -243,98 +264,84 @@ function RolesPageContent({
         />
       ) : (
         <div className="divide-y divide-border rounded-[var(--radius-md)] border border-border bg-surface">
-          {roles.map((role) => {
-            const deleteDisabled = role.is_system || role.user_count > 0;
-            const deleteTitle = role.is_system
-              ? 'Peran sistem bawaan tidak dapat dihapus.'
-              : role.user_count > 0
-                ? 'Lepaskan peran ini dari seluruh pengguna terlebih dahulu.'
-                : undefined;
-
-            return (
-              <div
-                key={role.id}
-                className="flex flex-col justify-between gap-4 p-4 sm:px-5 sm:py-4 lg:flex-row lg:items-center"
-              >
-                <div className="min-w-0 space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-base font-semibold text-ink">
-                      {role.name}
-                    </h2>
-                    <code className="rounded bg-surface-subtle px-2 py-0.5 font-mono text-[11px] text-ink-muted">
-                      {role.code}
-                    </code>
-                    {role.is_system ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2.5 py-0.5 text-[11px] font-medium text-primary-ink">
-                        <Lock className="h-3 w-3" aria-hidden="true" />
-                        <span>Sistem</span>
-                      </span>
-                    ) : null}
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                        role.is_active
-                          ? 'bg-success-soft text-success'
-                          : 'bg-surface-subtle text-ink-muted'
-                      }`}
-                    >
-                      {role.is_active ? 'Aktif' : 'Nonaktif'}
+          {roles.map((role) => (
+            <div
+              key={role.id}
+              className="flex flex-col justify-between gap-4 p-4 sm:px-5 sm:py-4 lg:flex-row lg:items-center"
+            >
+              <div className="min-w-0 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-base font-semibold text-ink">
+                    {role.name}
+                  </h2>
+                  {role.is_system ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2.5 py-0.5 text-[11px] font-medium text-primary-ink">
+                      <Lock className="h-3 w-3" aria-hidden="true" />
+                      <span>Sistem</span>
                     </span>
-                  </div>
-
-                  {role.description ? (
-                    <p className="max-w-2xl text-sm text-ink-muted">
-                      {role.description}
-                    </p>
                   ) : null}
-
-                  <div className="flex flex-wrap items-center gap-4 text-xs tabular-nums text-ink-muted">
-                    <span className="inline-flex items-center gap-1.5">
-                      <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>
-                        {role.code === 'super_admin'
-                          ? 'Semua izin (*)'
-                          : `${role.permission_count} izin`}
-                      </span>
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{role.user_count} pengguna</span>
-                    </span>
-                  </div>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                      role.is_active
+                        ? 'bg-success-soft text-success'
+                        : 'bg-surface-subtle text-ink-muted'
+                    }`}
+                  >
+                    {role.is_active ? 'Aktif' : 'Nonaktif'}
+                  </span>
                 </div>
 
-                {canUpdate || canDelete ? (
-                  <div className="grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
-                    {canUpdate ? (
-                      <button
-                        type="button"
-                        disabled={loadingRoleId === role.id}
-                        onClick={() => void openEditModal(role)}
-                        className={buttonSecondaryCls}
-                      >
-                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>
-                          {loadingRoleId === role.id ? 'Memuat...' : 'Ubah & Izin'}
-                        </span>
-                      </button>
-                    ) : null}
-                    {canDelete ? (
-                      <button
-                        type="button"
-                        disabled={deleteDisabled}
-                        title={deleteTitle}
-                        onClick={() => setDeletingRole(role)}
-                        className={buttonDangerSubtleCls}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Hapus</span>
-                      </button>
-                    ) : null}
-                  </div>
+                {role.description ? (
+                  <p className="max-w-2xl text-sm text-ink-muted">
+                    {role.description}
+                  </p>
                 ) : null}
+
+                <div className="flex flex-wrap items-center gap-4 text-xs tabular-nums text-ink-muted">
+                  <span className="inline-flex items-center gap-1.5">
+                    <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>
+                      {role.code === 'super_admin'
+                        ? 'Semua hak akses'
+                        : `${role.permission_count} hak akses`}
+                    </span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{role.user_count} pengguna</span>
+                  </span>
+                </div>
               </div>
-            );
-          })}
+
+              {canUpdate || (canDelete && !role.is_system) ? (
+                <div className="grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
+                  {canUpdate ? (
+                    <button
+                      type="button"
+                      disabled={loadingRoleId === role.id}
+                      onClick={() => void openEditModal(role)}
+                      className={buttonSecondaryCls}
+                    >
+                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>
+                        {loadingRoleId === role.id ? 'Memuat...' : 'Ubah & Izin'}
+                      </span>
+                    </button>
+                  ) : null}
+                  {canDelete && !role.is_system ? (
+                    <button
+                      type="button"
+                      onClick={() => handleRequestDelete(role)}
+                      className={buttonDangerSubtleCls}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Hapus</span>
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          ))}
         </div>
       )}
 
@@ -357,6 +364,7 @@ function RolesPageContent({
         onClose={() => setDeletingRole(null)}
         onConfirm={handleConfirmDelete}
         title="Hapus Peran Admin"
+        description={`Menghapus peran "${deletingRole?.name ?? ''}" akan menghapus seluruh hak akses yang terhubung ke peran tersebut. Tindakan ini tidak dapat dibatalkan.`}
         itemName={deletingRole?.name ?? ''}
         isDeleting={deleteMutation.isPending}
       />

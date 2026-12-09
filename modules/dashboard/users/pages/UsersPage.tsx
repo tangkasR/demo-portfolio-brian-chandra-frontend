@@ -12,7 +12,10 @@ import {
   Shield,
   Trash2,
 } from 'lucide-react';
-import { useAdminSession } from '@/components/AdminSessionProvider';
+import {
+  useAdminSession,
+  useCurrentMenuTitle,
+} from '@/components/AdminSessionProvider';
 import {
   AccessDeniedView,
   ConfirmDeleteModal,
@@ -60,6 +63,7 @@ function UsersPageContent({
   canAssignSuperAdmin: boolean;
   currentAdminId: string;
 }) {
+  const pageTitle = useCurrentMenuTitle('Pengguna Admin');
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [searchInput, setSearchInput] = useState('');
@@ -231,7 +235,7 @@ function UsersPageContent({
       <header className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-ink">
-            Pengguna Admin
+            {pageTitle}
           </h1>
           <p className="mt-1.5 text-sm text-ink-muted">
             Kelola akun pengelola dasbor, penetapan peran, status aktif, serta
@@ -443,18 +447,12 @@ function UsersPageContent({
                     ) : null}
                   </div>
 
-                  {canUpdate || canDelete ? (
+                  {((canUpdate || canDelete) && !targetLockedForNonSuper) ? (
                     <div className="grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
                       {canUpdate ? (
                         <>
                           <button
                             type="button"
-                            disabled={targetLockedForNonSuper}
-                            title={
-                              targetLockedForNonSuper
-                                ? 'Hanya Super Admin yang dapat mengubah akun Super Admin.'
-                                : undefined
-                            }
                             onClick={() => openEditModal(user)}
                             className={buttonSecondaryCls}
                           >
@@ -463,7 +461,6 @@ function UsersPageContent({
                           </button>
                           <button
                             type="button"
-                            disabled={targetLockedForNonSuper}
                             onClick={() => {
                               setResetError(null);
                               setResetTarget(user);
@@ -478,17 +475,9 @@ function UsersPageContent({
                           </button>
                         </>
                       ) : null}
-                      {canDelete ? (
+                      {canDelete && !isSelf ? (
                         <button
                           type="button"
-                          disabled={isSelf || targetLockedForNonSuper}
-                          title={
-                            isSelf
-                              ? 'Tidak dapat menghapus akun Anda sendiri.'
-                              : targetLockedForNonSuper
-                                ? 'Hanya Super Admin yang dapat menghapus akun Super Admin.'
-                                : undefined
-                          }
                           onClick={() => setDeletingUser(user)}
                           className={buttonDangerSubtleCls}
                         >
