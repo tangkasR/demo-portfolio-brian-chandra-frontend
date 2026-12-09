@@ -92,6 +92,7 @@ export function SharedPortfolioPage({ token }: SharedPortfolioPageProps) {
 
     const { profile, services, advantages, gears, workflows, projects } = data;
     const brandName = profile.brand_name || 'Brian Chandra';
+    const tagline = profile.tagline ?? null;
     const totalProjects = projects.length;
 
     const list: BookSectionItem[] = [
@@ -108,6 +109,7 @@ export function SharedPortfolioPage({ token }: SharedPortfolioPageProps) {
         render: () => (
           <ServicesSection
             brandName={brandName}
+            tagline={tagline}
             services={services}
             isLoading={false}
           />
@@ -119,6 +121,7 @@ export function SharedPortfolioPage({ token }: SharedPortfolioPageProps) {
         render: () => (
           <AdvantagesSection
             brandName={brandName}
+            tagline={tagline}
             advantages={advantages}
             isLoading={false}
           />
@@ -130,6 +133,7 @@ export function SharedPortfolioPage({ token }: SharedPortfolioPageProps) {
         render: () => (
           <GearsSection
             brandName={brandName}
+            tagline={tagline}
             gears={gears}
             isLoading={false}
           />
@@ -141,6 +145,7 @@ export function SharedPortfolioPage({ token }: SharedPortfolioPageProps) {
         render: () => (
           <WorkflowsSection
             brandName={brandName}
+            tagline={tagline}
             workflows={workflows}
             isLoading={false}
           />
@@ -160,7 +165,11 @@ export function SharedPortfolioPage({ token }: SharedPortfolioPageProps) {
         render: () => (
           <div className="relative flex min-h-dvh w-full flex-col overflow-hidden bg-surface-subtle text-ink">
             <EditorialCameraCanvas variant="projects" />
-            <LookbookHeader brandName={brandName} sectionTitle="Proyek Pilihan" />
+            <LookbookHeader
+              brandName={brandName}
+              tagline={tagline}
+              sectionTitle="Proyek Pilihan"
+            />
             <div className="relative z-10 mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center space-y-5 px-6 pt-2 pb-16 text-center sm:px-12 book-reveal-scale">
               <div
                 className="mx-auto h-px w-12 bg-accent book-line-reveal"
@@ -210,6 +219,7 @@ export function SharedPortfolioPage({ token }: SharedPortfolioPageProps) {
             render: () => (
               <ProjectCoverOpeningScreen
                 brandName={brandName}
+                tagline={tagline}
                 project={project}
                 projectNumber={projectNumber}
                 totalProjects={totalProjects}
@@ -228,6 +238,7 @@ export function SharedPortfolioPage({ token }: SharedPortfolioPageProps) {
             render: () => (
               <ProjectDetailVideoSection
                 brandName={brandName}
+                tagline={tagline}
                 project={project}
               />
             ),
@@ -238,6 +249,7 @@ export function SharedPortfolioPage({ token }: SharedPortfolioPageProps) {
             render: () => (
               <ProjectImagesGallerySection
                 brandName={brandName}
+                tagline={tagline}
                 project={project}
               />
             ),
@@ -291,7 +303,7 @@ export function SharedPortfolioPage({ token }: SharedPortfolioPageProps) {
         onEnter={() => setHasEntered(true)}
         brandName={brandName}
         fullName={profile.full_name}
-        tagline={profile.tagline || 'Event & Wedding Photographer'}
+        tagline={profile.tagline ?? null}
         city={profile.city}
         ctaLabel="Buka Portfolio"
         imageSrc="/images/opening-cover.webp"

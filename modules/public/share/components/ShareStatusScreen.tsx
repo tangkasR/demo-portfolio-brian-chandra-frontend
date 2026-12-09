@@ -98,6 +98,7 @@ export function ShareStatusScreen({
                 ? profile.brand_name
                 : 'Brian Chandra'
             }
+            subtitle={profile?.tagline?.trim() || null}
           />
         </Link>
         <ThemeToggle variant="pill" />

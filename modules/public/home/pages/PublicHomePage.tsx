@@ -28,7 +28,7 @@ export function PublicHomePage() {
 
   const brandName = data?.profile.brand_name || 'Brian Chandra';
   const fullName = data?.profile.full_name || 'Brian Chandra';
-  const tagline = data?.profile.tagline || 'Event & Wedding Photographer';
+  const tagline = data?.profile.tagline ?? null;
   const city = data?.profile.city || null;
 
   const handleRetry = useCallback(() => {
@@ -55,6 +55,7 @@ export function PublicHomePage() {
         render: () => (
           <ServicesSection
             brandName={brandName}
+            tagline={tagline}
             services={data?.services ?? []}
             isLoading={isLoading}
             errorMessage={errorMessage}
@@ -68,6 +69,7 @@ export function PublicHomePage() {
         render: () => (
           <AdvantagesSection
             brandName={brandName}
+            tagline={tagline}
             advantages={data?.advantages ?? []}
             isLoading={isLoading}
             errorMessage={errorMessage}
@@ -81,6 +83,7 @@ export function PublicHomePage() {
         render: () => (
           <GearsSection
             brandName={brandName}
+            tagline={tagline}
             gears={data?.gears ?? []}
             isLoading={isLoading}
             errorMessage={errorMessage}
@@ -94,6 +97,7 @@ export function PublicHomePage() {
         render: () => (
           <WorkflowsSection
             brandName={brandName}
+            tagline={tagline}
             workflows={data?.workflows ?? []}
             isLoading={isLoading}
             errorMessage={errorMessage}
@@ -126,7 +130,7 @@ export function PublicHomePage() {
         ),
       },
     ],
-    [brandName, data, errorMessage, handleRetry, isLoading],
+    [brandName, data, errorMessage, handleRetry, isLoading, tagline],
   );
 
   return (

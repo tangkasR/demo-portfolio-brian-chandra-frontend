@@ -157,6 +157,7 @@ function GearPreviewCrossfade({
 
 interface GearsSectionProps {
   brandName: string;
+  tagline?: string | null;
   gears: PublicGear[];
   isLoading: boolean;
   errorMessage?: string | null;
@@ -215,6 +216,7 @@ function targetsEqual(
 
 export function GearsSection({
   brandName,
+  tagline,
   gears,
   isLoading,
   errorMessage,
@@ -433,7 +435,11 @@ export function GearsSection({
     <div className="relative flex min-h-dvh w-full flex-col overflow-hidden bg-surface-subtle text-ink">
       <EditorialCameraCanvas variant="gears" />
 
-      <LookbookHeader brandName={brandName} sectionTitle="Perangkat" />
+      <LookbookHeader
+        brandName={brandName}
+        tagline={tagline}
+        sectionTitle="Perangkat"
+      />
 
       <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-start px-5 pt-3 pb-24 sm:px-10 sm:pt-7 sm:pb-10 md:pb-8 lg:px-14 lg:pt-[6dvh]">
         {isLoading ? (

@@ -10,6 +10,7 @@ import type { ShareProject } from '@/modules/public/share/share.schema';
 
 interface ProjectCoverOpeningScreenProps {
   brandName: string;
+  tagline?: string | null;
   project: ShareProject;
   projectNumber: number;
   totalProjects: number;
@@ -19,6 +20,7 @@ interface ProjectCoverOpeningScreenProps {
 
 export function ProjectCoverOpeningScreen({
   brandName,
+  tagline,
   project,
   projectNumber,
   totalProjects,
@@ -28,6 +30,7 @@ export function ProjectCoverOpeningScreen({
   const { goToSection, nextSection } = useBookScroll();
   const formattedDate = formatIndonesianDate(project.event_date);
   const displayBrand = brandName === 'Brian' ? 'Brian Chandra' : brandName;
+  const displaySubtitle = tagline?.trim() || null;
 
   return (
     <div className="relative flex min-h-dvh flex-col justify-between overflow-hidden bg-[#0b111e] text-[#f8fafc]">
@@ -75,6 +78,7 @@ export function ProjectCoverOpeningScreen({
               tone="on-dark"
               size="sm"
               title={displayBrand}
+              subtitle={displaySubtitle}
             />
           </span>
           <span className="hidden sm:inline-flex">
@@ -83,6 +87,7 @@ export function ProjectCoverOpeningScreen({
               tone="on-dark"
               size="sm"
               title={displayBrand}
+              subtitle={displaySubtitle}
             />
           </span>
         </button>

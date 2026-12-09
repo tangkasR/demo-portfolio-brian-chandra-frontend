@@ -77,7 +77,11 @@ export function ClosingThankYouSection({
         </div>
       ) : null}
 
-      <LookbookHeader brandName={brandName} sectionTitle="Penutup" />
+      <LookbookHeader
+        brandName={brandName}
+        tagline={profile?.tagline}
+        sectionTitle="Penutup"
+      />
 
       <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-end px-6 pt-4 pb-24 sm:px-10 sm:pb-12 md:px-12 md:pb-12 lg:items-start lg:px-14 lg:pt-[6dvh] lg:pb-8">
         {isLoading ? (

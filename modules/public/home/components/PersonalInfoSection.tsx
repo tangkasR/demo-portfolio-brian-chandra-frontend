@@ -76,6 +76,7 @@ export function PersonalInfoSection({
 
       <LookbookHeader
         brandName={brandName}
+        tagline={profile?.tagline}
         sectionTitle="Portofolio"
       />
 

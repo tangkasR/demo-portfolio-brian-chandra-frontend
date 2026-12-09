@@ -100,7 +100,11 @@ export function OpeningScreen({
 
         <EditorialCameraCanvas variant="profile" />
 
-        <LookbookHeader brandName={brandName} sectionTitle="Portofolio" />
+        <LookbookHeader
+          brandName={brandName}
+          tagline={tagline}
+          sectionTitle="Portofolio"
+        />
 
         <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center px-6 pb-12 text-center sm:px-12">
           <div className="flex max-w-3xl flex-col items-center space-y-5">

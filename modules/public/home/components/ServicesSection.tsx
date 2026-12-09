@@ -13,6 +13,7 @@ import type { PublicService } from '@/modules/public/home/home.schema';
 
 interface ServicesSectionProps {
   brandName: string;
+  tagline?: string | null;
   services: PublicService[];
   isLoading: boolean;
   errorMessage?: string | null;
@@ -21,6 +22,7 @@ interface ServicesSectionProps {
 
 export function ServicesSection({
   brandName,
+  tagline,
   services,
   isLoading,
   errorMessage,
@@ -30,7 +32,11 @@ export function ServicesSection({
     <div className="relative flex min-h-dvh w-full flex-col overflow-hidden bg-surface-subtle text-ink">
       <EditorialCameraCanvas variant="services" />
 
-      <LookbookHeader brandName={brandName} sectionTitle="Layanan" />
+      <LookbookHeader
+        brandName={brandName}
+        tagline={tagline}
+        sectionTitle="Layanan"
+      />
 
       <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 items-start px-5 pt-3 pb-24 sm:px-10 sm:pt-7 sm:pb-10 md:pb-8 lg:px-14 lg:pt-[5.5dvh]">
         {isLoading ? (

@@ -12,6 +12,7 @@ import type { ShareProject } from '@/modules/public/share/share.schema';
 
 interface ProjectImagesGallerySectionProps {
   brandName: string;
+  tagline?: string | null;
   project: ShareProject;
 }
 
@@ -19,6 +20,7 @@ const emptySubscribe = () => () => {};
 
 export function ProjectImagesGallerySection({
   brandName,
+  tagline,
   project,
 }: ProjectImagesGallerySectionProps) {
   const mounted = useSyncExternalStore(
@@ -81,7 +83,11 @@ export function ProjectImagesGallerySection({
     <div className="relative flex min-h-dvh w-full flex-col overflow-hidden bg-surface-subtle text-ink">
       <EditorialCameraCanvas variant="projects" />
 
-      <LookbookHeader brandName={brandName} sectionTitle="Galeri Foto" />
+      <LookbookHeader
+        brandName={brandName}
+        tagline={tagline}
+        sectionTitle="Galeri Foto"
+      />
 
       <div className="relative z-10 mx-auto w-full max-w-6xl flex-1 space-y-5 px-4 pt-3 pb-24 sm:space-y-6 sm:px-10 sm:pt-8 sm:pb-10 md:pb-10 lg:px-14 lg:pt-[6dvh]">
         <div className="flex flex-col justify-between gap-2.5 border-b border-border pb-3.5 sm:flex-row sm:items-end sm:pb-4">

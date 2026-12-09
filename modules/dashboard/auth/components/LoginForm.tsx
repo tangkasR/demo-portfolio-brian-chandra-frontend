@@ -14,6 +14,7 @@ import {
   loginSchema,
   type LoginFormValues,
 } from '@/modules/dashboard/auth/auth.schema';
+import { useAdminProfileQuery } from '@/modules/dashboard/profile/profile.hooks';
 import {
   buttonPrimaryCls,
   errorCls,
@@ -30,6 +31,13 @@ interface LoginFormProps {
 export function LoginForm({ initialReason = null }: LoginFormProps) {
   const router = useRouter();
   const loginMutation = useLoginMutation();
+  const { data: studioProfile } = useAdminProfileQuery();
+
+  const brandTitle =
+    studioProfile?.brand_name && studioProfile.brand_name !== 'Brian'
+      ? studioProfile.brand_name
+      : studioProfile?.full_name || 'Brian Chandra';
+  const brandTagline = studioProfile?.tagline?.trim() || null;
 
   const [values, setValues] = useState<LoginFormValues>({
     username: '',
@@ -118,7 +126,13 @@ export function LoginForm({ initialReason = null }: LoginFormProps) {
             href="/"
             className="inline-flex items-center transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4b483]"
           >
-            <BrandLogo variant="full" tone="on-dark" size="md" />
+            <BrandLogo
+              variant="full"
+              tone="on-dark"
+              size="md"
+              title={brandTitle}
+              subtitle={brandTagline}
+            />
           </Link>
         </div>
 

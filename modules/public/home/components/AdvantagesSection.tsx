@@ -13,6 +13,7 @@ import type { PublicAdvantage } from '@/modules/public/home/home.schema';
 
 interface AdvantagesSectionProps {
   brandName: string;
+  tagline?: string | null;
   advantages: PublicAdvantage[];
   isLoading: boolean;
   errorMessage?: string | null;
@@ -59,6 +60,7 @@ function getCardSpanClass(count: number, idx: number): string {
 
 export function AdvantagesSection({
   brandName,
+  tagline,
   advantages,
   isLoading,
   errorMessage,
@@ -68,7 +70,11 @@ export function AdvantagesSection({
     <div className="relative flex min-h-dvh w-full flex-col overflow-hidden bg-canvas text-ink">
       <EditorialCameraCanvas variant="advantages" />
 
-      <LookbookHeader brandName={brandName} sectionTitle="Keunggulan" />
+      <LookbookHeader
+        brandName={brandName}
+        tagline={tagline}
+        sectionTitle="Keunggulan"
+      />
 
       <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 items-start px-5 pt-3 pb-24 sm:px-10 sm:pt-7 sm:pb-10 md:pb-8 lg:px-14 lg:pt-[5dvh]">
         {isLoading ? (

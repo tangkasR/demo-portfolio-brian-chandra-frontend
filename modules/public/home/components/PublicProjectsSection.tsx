@@ -44,7 +44,11 @@ export function PublicProjectsSection({
     <div className="relative flex min-h-dvh w-full flex-col overflow-hidden bg-surface-subtle text-ink">
       <EditorialCameraCanvas variant="projects" />
 
-      <LookbookHeader brandName={brandName} sectionTitle="Proyek Pilihan" />
+      <LookbookHeader
+        brandName={brandName}
+        tagline={profile?.tagline}
+        sectionTitle="Proyek Pilihan"
+      />
 
       <div className="relative z-10 mx-auto w-full max-w-6xl flex-1 space-y-6 px-5 pt-3 pb-24 sm:space-y-7 sm:px-10 sm:pt-8 sm:pb-10 md:pb-10 lg:px-14 lg:pt-[6dvh]">
         <div className="flex flex-col justify-between gap-4 border-b border-border/75 pb-4 lg:flex-row lg:items-end">

@@ -7,6 +7,7 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 
 interface LookbookHeaderProps {
   brandName: string;
+  tagline?: string | null;
   sectionTitle: string;
   tone?: 'adaptive' | 'on-dark';
   onBrandClick?: () => void;
@@ -14,12 +15,14 @@ interface LookbookHeaderProps {
 
 export function LookbookHeader({
   brandName,
+  tagline,
   sectionTitle,
   tone = 'adaptive',
   onBrandClick,
 }: LookbookHeaderProps) {
   const bookScroll = useOptionalBookScroll();
   const displayTitle = brandName === 'Brian' ? 'Brian Chandra' : brandName;
+  const displaySubtitle = tagline?.trim() || null;
   const isOnDark = tone === 'on-dark';
   const handleBrandAction = onBrandClick ?? (bookScroll ? () => bookScroll.goToSection(0) : undefined);
 
@@ -31,6 +34,7 @@ export function LookbookHeader({
           size="sm"
           tone={isOnDark ? 'on-dark' : 'adaptive'}
           title={displayTitle}
+          subtitle={displaySubtitle}
         />
       </span>
       <span className="hidden sm:inline-flex">
@@ -39,6 +43,7 @@ export function LookbookHeader({
           size="sm"
           tone={isOnDark ? 'on-dark' : 'adaptive'}
           title={displayTitle}
+          subtitle={displaySubtitle}
         />
       </span>
     </>

@@ -30,6 +30,7 @@ import {
   type AdminNavigationNode,
 } from '@/lib/rbac';
 import { useLogoutAdmin } from '@/modules/dashboard/auth/auth.hooks';
+import { useAdminProfileQuery } from '@/modules/dashboard/profile/profile.hooks';
 import { buttonDangerCls, buttonSecondaryCls } from '@/utils/form-styles';
 
 const SIDEBAR_STORAGE_KEY = 'pbc_sidebar_collapsed';
@@ -83,6 +84,13 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const logout = useLogoutAdmin();
   const { admin, menus, isSuperAdmin } = useAdminSession();
+  const { data: studioProfile } = useAdminProfileQuery();
+
+  const brandTitle =
+    studioProfile?.brand_name && studioProfile.brand_name !== 'Brian'
+      ? studioProfile.brand_name
+      : studioProfile?.full_name || 'Brian Chandra';
+  const brandTagline = studioProfile?.tagline?.trim() || null;
 
   const isCollapsed = useSyncExternalStore(
     subscribeSidebar,
@@ -125,9 +133,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (activeNav?.label) {
-      document.title = `${activeNav.label} | Brian Chandra Photography`;
+      document.title = `${activeNav.label} | ${brandTitle}`;
     }
-  }, [activeNav?.label]);
+  }, [activeNav?.label, brandTitle]);
 
   const adminDisplayName = admin.full_name || admin.name || admin.username;
   const adminRoleLabel = isSuperAdmin
@@ -332,11 +340,16 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             <div className="flex flex-col items-center gap-3 border-b border-border pb-4">
               <Link
                 href="/dashboard"
-                aria-label="Brian Chandra Photography — Ringkasan"
-                title="Brian Chandra Photography"
+                aria-label={`${brandTitle} — Ringkasan`}
+                title={brandTagline ? `${brandTitle} — ${brandTagline}` : brandTitle}
                 className="inline-flex rounded-[var(--radius-sm)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
-                <BrandLogo variant="compact" size="sm" />
+                <BrandLogo
+                  variant="compact"
+                  size="sm"
+                  title={brandTitle}
+                  subtitle={brandTagline}
+                />
               </Link>
               <button
                 type="button"
@@ -354,7 +367,12 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 href="/dashboard"
                 className="min-w-0 rounded-[var(--radius-sm)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
-                <BrandLogo variant="full" size="sm" />
+                <BrandLogo
+                  variant="full"
+                  size="sm"
+                  title={brandTitle}
+                  subtitle={brandTagline}
+                />
               </Link>
               <button
                 type="button"
@@ -425,7 +443,12 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 onClick={() => setDrawerOpenPath(null)}
                 className="min-w-0 rounded-[var(--radius-sm)]"
               >
-                <BrandLogo variant="full" size="sm" />
+                <BrandLogo
+                  variant="full"
+                  size="sm"
+                  title={brandTitle}
+                  subtitle={brandTagline}
+                />
               </Link>
               <button
                 type="button"
@@ -494,7 +517,12 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             </button>
 
             <Link href="/dashboard" className="min-w-0 lg:hidden">
-              <BrandLogo variant="full" size="sm" />
+              <BrandLogo
+                variant="full"
+                size="sm"
+                title={brandTitle}
+                subtitle={brandTagline}
+              />
             </Link>
 
             <div className="hidden min-w-0 items-center gap-3 lg:flex">

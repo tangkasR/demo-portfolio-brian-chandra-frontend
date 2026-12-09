@@ -3,7 +3,7 @@ export interface BrandLogoProps {
   tone?: 'adaptive' | 'on-dark';
   size?: 'sm' | 'md';
   title?: string;
-  subtitle?: string;
+  subtitle?: string | null;
   className?: string;
 }
 
@@ -12,9 +12,10 @@ export function BrandLogo({
   tone = 'adaptive',
   size = 'md',
   title = 'Brian Chandra',
-  subtitle = 'Photography',
+  subtitle = null,
   className = '',
 }: BrandLogoProps) {
+  const normalizedSubtitle = subtitle?.trim() || null;
   const isDarkSurface = tone === 'on-dark';
 
   const markSizeCls =
@@ -91,7 +92,7 @@ export function BrandLogo({
       >
         {mark}
         <span className="sr-only">
-          {title} {subtitle}
+          {normalizedSubtitle ? `${title} ${normalizedSubtitle}` : title}
         </span>
       </span>
     );
@@ -106,11 +107,13 @@ export function BrandLogo({
         >
           {title}
         </span>
-        <span
-          className={`mt-1 truncate text-[11px] leading-none font-medium tracking-[0.14em] ${subtitleColorCls}`}
-        >
-          {subtitle}
-        </span>
+        {normalizedSubtitle ? (
+          <span
+            className={`mt-1 truncate text-[11px] leading-none font-medium tracking-[0.14em] ${subtitleColorCls}`}
+          >
+            {normalizedSubtitle}
+          </span>
+        ) : null}
       </span>
     </span>
   );

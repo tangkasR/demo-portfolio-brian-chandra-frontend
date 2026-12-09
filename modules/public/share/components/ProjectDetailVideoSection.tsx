@@ -10,11 +10,13 @@ import type { ShareProject } from '@/modules/public/share/share.schema';
 
 interface ProjectDetailVideoSectionProps {
   brandName: string;
+  tagline?: string | null;
   project: ShareProject;
 }
 
 export function ProjectDetailVideoSection({
   brandName,
+  tagline,
   project,
 }: ProjectDetailVideoSectionProps) {
   const formattedDate = formatIndonesianDate(project.event_date);
@@ -23,7 +25,11 @@ export function ProjectDetailVideoSection({
     <div className="relative flex min-h-dvh w-full flex-col overflow-hidden bg-canvas text-ink">
       <EditorialCameraCanvas variant="projects" />
 
-      <LookbookHeader brandName={brandName} sectionTitle="Detail & Video" />
+      <LookbookHeader
+        brandName={brandName}
+        tagline={tagline}
+        sectionTitle="Detail & Video"
+      />
 
       <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-start px-5 pt-3 pb-24 sm:px-10 sm:pt-8 sm:pb-10 md:pb-8 lg:px-14 lg:pt-[6dvh]">
         <div className="grid w-full grid-cols-1 items-start gap-7 lg:grid-cols-12 lg:gap-12">

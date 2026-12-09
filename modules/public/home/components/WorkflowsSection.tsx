@@ -14,6 +14,7 @@ import type { PublicWorkflow } from '@/modules/public/home/home.schema';
 
 interface WorkflowsSectionProps {
   brandName: string;
+  tagline?: string | null;
   workflows: PublicWorkflow[];
   isLoading: boolean;
   errorMessage?: string | null;
@@ -48,6 +49,7 @@ function StepAnnotation({
 
 export function WorkflowsSection({
   brandName,
+  tagline,
   workflows,
   isLoading,
   errorMessage,
@@ -59,7 +61,11 @@ export function WorkflowsSection({
     <div className="relative flex min-h-dvh w-full flex-col overflow-hidden bg-canvas text-ink">
       <EditorialCameraCanvas variant="workflows" />
 
-      <LookbookHeader brandName={brandName} sectionTitle="Alur Kerja" />
+      <LookbookHeader
+        brandName={brandName}
+        tagline={tagline}
+        sectionTitle="Alur Kerja"
+      />
 
       <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 items-start px-5 pt-3 pb-24 sm:px-10 sm:pt-8 sm:pb-10 md:pb-8 lg:px-14 lg:pt-[6dvh]">
         {isLoading ? (
