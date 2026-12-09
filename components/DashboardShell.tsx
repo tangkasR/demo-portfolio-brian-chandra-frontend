@@ -137,7 +137,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     }
   }, [activeNav?.label, brandTitle]);
 
-  const adminDisplayName = admin.full_name || admin.name || admin.username;
+  const adminDisplayName =
+    admin.full_name?.trim() ||
+    admin.name?.trim() ||
+    (isSuperAdmin ? studioProfile?.full_name?.trim() : null) ||
+    admin.username;
   const adminRoleLabel = isSuperAdmin
     ? 'Super Admin'
     : admin.roles[0]?.name || admin.role || 'Admin';
@@ -402,21 +406,21 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           <button
             type="button"
             onClick={() => setLogoutModalOpen(true)}
-            aria-label={isCollapsed ? 'Keluar Sesi' : undefined}
-            title={isCollapsed ? 'Keluar Sesi' : undefined}
+            aria-label={isCollapsed ? 'Keluar' : undefined}
+            title={isCollapsed ? 'Keluar' : undefined}
             className={`group relative flex min-h-10 w-full items-center rounded-[var(--radius-sm)] text-sm font-medium text-ink-muted transition-colors hover:bg-danger-soft hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger ${
               isCollapsed ? 'justify-center px-0' : 'gap-2.5 px-3 py-2'
             }`}
           >
             <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {!isCollapsed ? <span>Keluar Sesi</span> : null}
+            {!isCollapsed ? <span>Keluar</span> : null}
 
             {isCollapsed ? (
               <span
                 role="tooltip"
                 className="pointer-events-none absolute top-1/2 left-full z-40 ml-3 -translate-y-1/2 whitespace-nowrap rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-ink opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
               >
-                Keluar Sesi
+                Keluar
               </span>
             ) : null}
           </button>
@@ -470,16 +474,13 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               </button>
             </div>
 
-            <div className="rounded-[var(--radius-sm)] border border-border bg-surface px-3.5 py-2.5 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-ink-muted">Masuk sebagai</p>
-                <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-primary-ink">
-                  {adminRoleLabel}
-                </span>
-              </div>
-              <p className="mt-1 truncate font-semibold text-ink">
+            <div className="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-border bg-surface px-3.5 py-2.5 text-xs">
+              <p className="truncate font-semibold text-ink">
                 {adminDisplayName}
               </p>
+              <span className="shrink-0 rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-primary-ink">
+                {adminRoleLabel}
+              </span>
             </div>
 
             {renderNavLinks({
@@ -507,7 +508,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               className="flex min-h-10 w-full items-center gap-2.5 rounded-[var(--radius-sm)] border border-danger/30 bg-danger-soft px-3 py-2 text-sm font-medium text-danger transition-colors hover:bg-danger/15"
             >
               <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Keluar Sesi</span>
+              <span>Keluar</span>
             </button>
           </div>
         </aside>
@@ -540,11 +541,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 {activeNav?.label ?? 'Dasbor Studio'}
               </span>
               <span className="h-3.5 w-px bg-border" aria-hidden="true" />
-              <span className="truncate text-xs text-ink-muted">
-                Masuk sebagai{' '}
-                <strong className="font-semibold text-ink">
-                  {adminDisplayName}
-                </strong>
+              <span className="truncate text-xs font-semibold text-ink">
+                {adminDisplayName}
               </span>
               <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-[11px] font-medium text-primary-ink">
                 {adminRoleLabel}
@@ -604,7 +602,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   <span>Mengakhiri...</span>
                 </>
               ) : (
-                <span>Ya, Keluar Sesi</span>
+                <span>Ya, Keluar</span>
               )}
             </button>
           </>

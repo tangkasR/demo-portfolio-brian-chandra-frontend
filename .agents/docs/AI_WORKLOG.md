@@ -909,3 +909,12 @@ Format tiap entri baru:
   2. **Tagline Admin & Pembungkusan Teks Sidebar (`BrandLogo`, `DashboardShell`, `LoginForm`):** Dasbor admin & halaman login kini mengambil `profile.tagline_admin` (sementara halaman publik `/` & `/portfolio/[token]` tetap memakai `profile.tagline`). Menambahkan prop `wrapText` pada `BrandLogo.tsx` (`whitespace-normal break-words`) serta menerapkan pembungkusan teks vertikal dan `overflow-x-hidden` pada sidebar & drawer `DashboardShell.tsx` agar tagline panjang maupun label menu tidak menimbulkan overflow horizontal.
 - **File Diubah:** `components/{BrandLogo,DashboardShell}.tsx`, `modules/dashboard/auth/components/LoginForm.tsx`, `modules/dashboard/profile/{profile.schema.ts,profile.api.ts,pages/ProfilePage.tsx}`, `modules/public/home/home.schema.ts`, `.agents/docs/AI_WORKLOG.md`.
 - **Verifikasi:** `STYLE_HITS=0`, `npx tsc --noEmit` lulus (exit code `0`), `npm run lint` lulus (exit code `0`, 0 error/warning), dan `npm run build` lulus penuh (exit code `0`, seluruh 18 rute terkompilasi bersih).
+
+
+## [Admin Header Name & Logout Label Polish] - Tampilkan Full Name Admin & Ubah Label "Keluar"
+- **Tanggal & Waktu:** 2026-12-09 19:36 WIB
+- **Ringkasan Perubahan:** Menyederhanakan tampilan identitas pengguna di header & drawer dasbor admin serta memperjelas label aksi keluar:
+  1. Menghapus awalan `"Masuk sebagai"` pada header desktop & kartu pengguna drawer mobile di `components/DashboardShell.tsx` sehingga hanya menampilkan nama lengkap admin di samping lencana peran, serta menambahkan fallback `studioProfile?.full_name` khusus untuk Super Admin apabila `admin.full_name` kosong di database agar tidak jatuh ke username mentah (`brian.chandra`).
+  2. Mengubah seluruh label `"Keluar Sesi"` menjadi `"Keluar"` (tombol sidebar desktop, tooltip saat sidebar diciutkan, tombol drawer mobile, serta konfirmasi `"Ya, Keluar"` pada modal keluar).
+- **File Diubah:** `components/DashboardShell.tsx`, `.agents/docs/AI_WORKLOG.md`.
+- **Verifikasi:** `STYLE_HITS=0`, `npx tsc --noEmit` lulus (exit code `0`), `npm run lint` lulus (exit code `0`), dan `npm run build` lulus penuh (exit code `0`).
