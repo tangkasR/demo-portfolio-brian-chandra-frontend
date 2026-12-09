@@ -1,7 +1,8 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { AlertCircle, CheckCircle2, Loader2, X } from 'lucide-react';
+import Link from 'next/link';
+import { AlertCircle, CheckCircle2, Loader2, ShieldAlert, X } from 'lucide-react';
 import { Modal } from '@/components/Modal';
 import { buttonDangerCls, buttonSecondaryCls } from '@/utils/form-styles';
 
@@ -157,6 +158,46 @@ export function DashboardEmptyState({
         {description}
       </p>
       {action ? <div className="mt-5 flex justify-center">{action}</div> : null}
+    </div>
+  );
+}
+
+export function AccessDeniedView({
+  title = 'Akses Dibatasi (403)',
+  description = 'Akun Anda saat ini tidak memiliki izin untuk membuka halaman atau data ini. Hubungi Super Admin jika Anda memerlukan akses.',
+  requiredPermission,
+}: {
+  title?: string;
+  description?: string;
+  requiredPermission?: string;
+}) {
+  return (
+    <div className="mx-auto max-w-2xl py-6">
+      <div
+        role="alert"
+        className="rounded-[var(--radius-md)] border border-warning/35 bg-surface p-8 text-center shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:shadow-none"
+      >
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-warning/35 bg-warning-soft text-warning">
+          <ShieldAlert className="h-6 w-6" aria-hidden="true" />
+        </div>
+        <h1 className="mt-4 text-lg font-semibold text-ink">{title}</h1>
+        <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-muted">
+          {description}
+        </p>
+        {requiredPermission ? (
+          <p className="mt-3 text-xs text-ink-muted">
+            Izin yang diperlukan:{' '}
+            <code className="rounded bg-surface-subtle px-2 py-0.5 font-mono text-[11px] text-ink">
+              {requiredPermission}
+            </code>
+          </p>
+        ) : null}
+        <div className="mt-6 flex justify-center">
+          <Link href="/dashboard" className={buttonSecondaryCls}>
+            Kembali ke Ringkasan
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

@@ -9,44 +9,28 @@ import {
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  Award,
-  Briefcase,
-  Camera,
+  ArrowUpRight,
+  ChevronDown,
   ExternalLink,
-  FolderKanban,
-  GitBranch,
-  LayoutDashboard,
-  Link2,
+  Loader2,
   LogOut,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
-  UserRound,
   X,
 } from 'lucide-react';
+import { useAdminSession } from '@/components/AdminSessionProvider';
 import { BrandLogo } from '@/components/BrandLogo';
 import { Modal } from '@/components/Modal';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import type { AdminUser } from '@/lib/auth';
+import {
+  findActiveNavigationNode,
+  getMenuIcon,
+  isNavigationNodeActive,
+  type AdminNavigationNode,
+} from '@/lib/rbac';
 import { useLogoutAdmin } from '@/modules/dashboard/auth/auth.hooks';
 import { buttonDangerCls, buttonSecondaryCls } from '@/utils/form-styles';
-
-interface NavItem {
-  href: string;
-  label: string;
-  icon: typeof LayoutDashboard;
-}
-
-const NAV_ITEMS: NavItem[] = [
-  { href: '/dashboard', label: 'Ringkasan', icon: LayoutDashboard },
-  { href: '/dashboard/profile', label: 'Profil', icon: UserRound },
-  { href: '/dashboard/services', label: 'Layanan', icon: Briefcase },
-  { href: '/dashboard/advantages', label: 'Keunggulan', icon: Award },
-  { href: '/dashboard/gears', label: 'Peralatan', icon: Camera },
-  { href: '/dashboard/workflows', label: 'Alur Kerja', icon: GitBranch },
-  { href: '/dashboard/projects', label: 'Proyek & Media', icon: FolderKanban },
-  { href: '/dashboard/share-links', label: 'Tautan Klien', icon: Link2 },
-];
 
 const SIDEBAR_STORAGE_KEY = 'pbc_sidebar_collapsed';
 const SIDEBAR_EVENT = 'pbc-sidebar-change';
@@ -94,15 +78,11 @@ function persistSidebarCollapsed(next: boolean): void {
   window.dispatchEvent(new Event(SIDEBAR_EVENT));
 }
 
-interface DashboardShellProps {
-  admin: AdminUser;
-  children: ReactNode;
-}
-
-export function DashboardShell({ admin, children }: DashboardShellProps) {
+export function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const logout = useLogoutAdmin();
+  const { admin, menus, isSuperAdmin } = useAdminSession();
 
   const isCollapsed = useSyncExternalStore(
     subscribeSidebar,
@@ -112,6 +92,10 @@ export function DashboardShell({ admin, children }: DashboardShellProps) {
 
   const [drawerOpenPath, setDrawerOpenPath] = useState<string | null>(null);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [collapsedGroupIds, setCollapsedGroupIds] = useState<Set<string>>(
+    () => new Set(),
+  );
 
   const mobileMenuOpen = drawerOpenPath === pathname;
 
@@ -137,17 +121,126 @@ export function DashboardShell({ admin, children }: DashboardShellProps) {
     };
   }, [mobileMenuOpen]);
 
-  const activeNav = NAV_ITEMS.find((item) =>
-    item.href === '/dashboard'
-      ? pathname === '/dashboard'
-      : pathname.startsWith(item.href),
-  );
+  const activeNav = findActiveNavigationNode(menus, pathname);
+  const adminDisplayName = admin.full_name || admin.name || admin.username;
+  const adminRoleLabel = isSuperAdmin
+    ? 'Super Admin'
+    : admin.roles[0]?.name || admin.role || 'Admin';
 
-  const handleConfirmLogout = () => {
-    setLogoutModalOpen(false);
-    logout();
-    router.replace('/pbc-login');
-    router.refresh();
+  const toggleGroup = (groupId: string) => {
+    setCollapsedGroupIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(groupId)) {
+        next.delete(groupId);
+      } else {
+        next.add(groupId);
+      }
+      return next;
+    });
+  };
+
+  const handleConfirmLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      await logout();
+      setLogoutModalOpen(false);
+      router.replace('/pbc-login');
+      router.refresh();
+    } finally {
+      setIsLoggingOut(false);
+    }
+  };
+
+  const renderLeafLink = ({
+    node,
+    collapsed = false,
+    onNavigate,
+  }: {
+    node: AdminNavigationNode;
+    collapsed?: boolean;
+    onNavigate?: () => void;
+  }) => {
+    const Icon = getMenuIcon(node.icon_key);
+    const isActive = isNavigationNodeActive(node, pathname);
+    const baseCls = `group relative flex min-h-10 items-center rounded-[var(--radius-sm)] text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+      collapsed ? 'justify-center px-0' : 'gap-2.5 px-3 py-2'
+    } ${
+      isActive
+        ? 'bg-primary-soft font-semibold text-primary-ink'
+        : 'font-medium text-ink-muted hover:bg-surface hover:text-ink'
+    }`;
+
+    const content = (
+      <>
+        {isActive ? (
+          <span
+            aria-hidden="true"
+            className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-primary"
+          />
+        ) : null}
+
+        <Icon
+          className={`h-4 w-4 shrink-0 ${
+            isActive
+              ? 'text-primary-ink'
+              : 'text-ink-muted group-hover:text-ink'
+          }`}
+          aria-hidden="true"
+        />
+
+        {!collapsed ? (
+          <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+            <span className="truncate">{node.label}</span>
+            {node.menu_type === 'external' ? (
+              <ArrowUpRight
+                className="h-3.5 w-3.5 shrink-0 text-ink-muted/80"
+                aria-hidden="true"
+              />
+            ) : null}
+          </span>
+        ) : null}
+
+        {collapsed ? (
+          <span
+            role="tooltip"
+            className="pointer-events-none absolute top-1/2 left-full z-40 ml-3 -translate-y-1/2 whitespace-nowrap rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-ink opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+          >
+            {node.label}
+          </span>
+        ) : null}
+      </>
+    );
+
+    if (node.menu_type === 'external') {
+      return (
+        <a
+          key={node.id}
+          href={node.route_path || '#'}
+          target={node.open_in_new_tab ? '_blank' : undefined}
+          rel={node.open_in_new_tab ? 'noopener noreferrer' : undefined}
+          onClick={onNavigate}
+          aria-label={collapsed ? node.label : undefined}
+          title={collapsed ? node.label : undefined}
+          className={baseCls}
+        >
+          {content}
+        </a>
+      );
+    }
+
+    return (
+      <Link
+        key={node.id}
+        href={node.route_path || '/dashboard'}
+        onClick={onNavigate}
+        aria-current={isActive ? 'page' : undefined}
+        aria-label={collapsed ? node.label : undefined}
+        title={collapsed ? node.label : undefined}
+        className={baseCls}
+      >
+        {content}
+      </Link>
+    );
   };
 
   const renderNavLinks = ({
@@ -158,57 +251,63 @@ export function DashboardShell({ admin, children }: DashboardShellProps) {
     onNavigate?: () => void;
   }) => (
     <nav aria-label="Navigasi dasbor" className="space-y-1">
-      {NAV_ITEMS.map((item) => {
-        const Icon = item.icon;
-        const isActive =
-          item.href === '/dashboard'
-            ? pathname === '/dashboard'
-            : pathname.startsWith(item.href);
+      {menus.map((node) => {
+        if (node.menu_type === 'group') {
+          if (node.children.length === 0) {
+            return null;
+          }
 
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={onNavigate}
-            aria-current={isActive ? 'page' : undefined}
-            aria-label={collapsed ? item.label : undefined}
-            title={collapsed ? item.label : undefined}
-            className={`group relative flex min-h-10 items-center rounded-[var(--radius-sm)] text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-              collapsed ? 'justify-center px-0' : 'gap-2.5 px-3 py-2'
-            } ${
-              isActive
-                ? 'bg-primary-soft font-semibold text-primary-ink'
-                : 'font-medium text-ink-muted hover:bg-surface hover:text-ink'
-            }`}
-          >
-            {isActive ? (
-              <span
-                aria-hidden="true"
-                className="absolute top-2 bottom-2 left-0 w-1 rounded-r-full bg-primary"
-              />
-            ) : null}
-
-            <Icon
-              className={`h-4 w-4 shrink-0 ${
-                isActive
-                  ? 'text-primary-ink'
-                  : 'text-ink-muted group-hover:text-ink'
-              }`}
-              aria-hidden="true"
-            />
-
-            {!collapsed ? <span className="truncate">{item.label}</span> : null}
-
-            {collapsed ? (
-              <span
-                role="tooltip"
-                className="pointer-events-none absolute top-1/2 left-full z-40 ml-3 -translate-y-1/2 whitespace-nowrap rounded-[var(--radius-sm)] border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-ink opacity-0 shadow-md transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+          if (collapsed) {
+            return (
+              <div
+                key={node.id}
+                className="my-2 space-y-1 border-t border-border/80 pt-2"
               >
-                {item.label}
-              </span>
-            ) : null}
-          </Link>
-        );
+                {node.children.map((child) =>
+                  renderLeafLink({ node: child, collapsed: true, onNavigate }),
+                )}
+              </div>
+            );
+          }
+
+          const GroupIcon = getMenuIcon(node.icon_key);
+          const isGroupOpen = !collapsedGroupIds.has(node.id);
+
+          return (
+            <div key={node.id} className="pt-3 first:pt-0">
+              <button
+                type="button"
+                onClick={() => toggleGroup(node.id)}
+                aria-expanded={isGroupOpen}
+                className="flex w-full items-center justify-between gap-2 rounded-[var(--radius-sm)] px-3 py-1.5 text-left text-[11px] font-semibold tracking-[0.06em] uppercase text-ink-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <GroupIcon
+                    className="h-3.5 w-3.5 shrink-0 text-ink-muted/80"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{node.label}</span>
+                </span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 shrink-0 transition-transform duration-150 ${
+                    isGroupOpen ? 'rotate-0' : '-rotate-90'
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {isGroupOpen ? (
+                <div className="mt-1 ml-2.5 space-y-1 border-l border-border/80 pl-2.5">
+                  {node.children.map((child) =>
+                    renderLeafLink({ node: child, collapsed: false, onNavigate }),
+                  )}
+                </div>
+              ) : null}
+            </div>
+          );
+        }
+
+        return renderLeafLink({ node, collapsed, onNavigate });
       })}
     </nav>
   );
@@ -332,9 +431,14 @@ export function DashboardShell({ admin, children }: DashboardShellProps) {
             </div>
 
             <div className="rounded-[var(--radius-sm)] border border-border bg-surface px-3.5 py-2.5 text-xs">
-              <p className="text-ink-muted">Masuk sebagai</p>
-              <p className="mt-0.5 truncate font-semibold text-ink">
-                {admin.name || admin.username}
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-ink-muted">Masuk sebagai</p>
+                <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-primary-ink">
+                  {adminRoleLabel}
+                </span>
+              </div>
+              <p className="mt-1 truncate font-semibold text-ink">
+                {adminDisplayName}
               </p>
             </div>
 
@@ -394,8 +498,11 @@ export function DashboardShell({ admin, children }: DashboardShellProps) {
               <span className="truncate text-xs text-ink-muted">
                 Masuk sebagai{' '}
                 <strong className="font-semibold text-ink">
-                  {admin.name || admin.username}
+                  {adminDisplayName}
                 </strong>
+              </span>
+              <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-[11px] font-medium text-primary-ink">
+                {adminRoleLabel}
               </span>
             </div>
           </div>
@@ -420,14 +527,21 @@ export function DashboardShell({ admin, children }: DashboardShellProps) {
 
       <Modal
         isOpen={logoutModalOpen}
-        onClose={() => setLogoutModalOpen(false)}
+        onClose={() => {
+          if (!isLoggingOut) {
+            setLogoutModalOpen(false);
+          }
+        }}
+        closeOnBackdrop={!isLoggingOut}
+        closeOnEscape={!isLoggingOut}
         title="Akhiri Sesi Admin"
-        description="Anda akan keluar dari dasbor studio dan perlu masuk kembali untuk mengelola konten."
+        description="Anda akan keluar dari dasbor studio dan token sesi saat ini akan dicabut."
         size="sm"
         footer={
           <>
             <button
               type="button"
+              disabled={isLoggingOut}
               onClick={() => setLogoutModalOpen(false)}
               className={buttonSecondaryCls}
             >
@@ -435,10 +549,18 @@ export function DashboardShell({ admin, children }: DashboardShellProps) {
             </button>
             <button
               type="button"
-              onClick={handleConfirmLogout}
+              disabled={isLoggingOut}
+              onClick={() => void handleConfirmLogout()}
               className={buttonDangerCls}
             >
-              Ya, Keluar Sesi
+              {isLoggingOut ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <span>Mengakhiri...</span>
+                </>
+              ) : (
+                <span>Ya, Keluar Sesi</span>
+              )}
             </button>
           </>
         }

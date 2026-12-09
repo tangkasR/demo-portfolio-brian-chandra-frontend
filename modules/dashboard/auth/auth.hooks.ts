@@ -2,16 +2,18 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  clearAdminToken,
+  fetchAdminNavigation,
   loginAdmin,
+  logoutAdminSession,
   verifyAdminSession,
-  type AdminUser,
+  type AdminSession,
 } from '@/lib/auth';
 import { QUERY_STALE_TIME } from '@/lib/query-provider';
 
 export const authKeys = {
   all: ['admin', 'auth'] as const,
   me: () => [...authKeys.all, 'me'] as const,
+  navigation: () => [...authKeys.all, 'navigation'] as const,
 };
 
 export function useLoginMutation() {
@@ -19,17 +21,13 @@ export function useLoginMutation() {
 
   return useMutation({
     mutationFn: loginAdmin,
-    onSuccess: (result) => {
-      if (result.user) {
-        queryClient.setQueryData(authKeys.me(), result.user);
-      } else {
-        queryClient.invalidateQueries({ queryKey: authKeys.me() });
-      }
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: authKeys.me() });
     },
   });
 }
 
-export function useAdminMeQuery(initialData?: AdminUser) {
+export function useAdminMeQuery(initialData?: AdminSession) {
   return useQuery({
     queryKey: authKeys.me(),
     queryFn: ({ signal }) => verifyAdminSession({ signal }),
@@ -38,11 +36,19 @@ export function useAdminMeQuery(initialData?: AdminUser) {
   });
 }
 
+export function useAdminNavigationQuery() {
+  return useQuery({
+    queryKey: authKeys.navigation(),
+    queryFn: ({ signal }) => fetchAdminNavigation(signal),
+    staleTime: QUERY_STALE_TIME.ADMIN,
+  });
+}
+
 export function useLogoutAdmin() {
   const queryClient = useQueryClient();
 
-  return () => {
-    clearAdminToken();
+  return async () => {
+    await logoutAdminSession();
     queryClient.clear();
   };
 }

@@ -8,10 +8,11 @@ export const overviewKeys = {
   all: ['admin', 'overview'] as const,
 };
 
-export function useDashboardOverviewQuery() {
+export function useDashboardOverviewQuery(enabled = true) {
   return useQuery({
     queryKey: overviewKeys.all,
     queryFn: ({ signal }) => fetchDashboardOverview(signal),
+    enabled,
     staleTime: QUERY_STALE_TIME.ADMIN,
   });
 }

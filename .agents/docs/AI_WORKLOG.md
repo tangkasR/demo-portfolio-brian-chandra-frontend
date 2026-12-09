@@ -858,3 +858,24 @@ Format tiap entri baru:
   - `lib/query-provider.tsx`: `ThemeRouteSync` menghapus `pbc_theme_public` saat berada di cakupan `public` serta mengembalikan tema ke default `dark` ketika berpindah dari rute admin ke rute publik.
 - **File Diubah:** `app/layout.tsx`, `lib/theme.ts`, `lib/query-provider.tsx`, `.agents/docs/AI_WORKLOG.md`.
 - **Verifikasi:** `npx tsc --noEmit` lulus, `npm run lint` lulus (0 error/warning), dan `npm run build` lulus penuh (exit code 0, seluruh 15 rute terkompilasi bersih).
+
+
+## [RBAC & Flexible Menu Backend Blueprint] - Analisis Admin & Spesifikasi Skema DB + API Contract (`rbac_menu_analysis.md`)
+- **Tanggal & Waktu:** 2026-12-09 17:02 WIB
+- **Ringkasan Perubahan:** Menyusun dokumen analisis dan spesifikasi teknis AI-readable di root workspace ([`rbac_menu_analysis.md`](../../rbac_menu_analysis.md)) untuk membangun **Multi-User RBAC** dan **Flexible/Customizable Admin Menu** di backend Go + PostgreSQL Neon sesuai konvensi `api_contract.md`:
+  - Audit gap frontend saat ini (`DashboardShell` `NAV_ITEMS` statis, `lib/auth.ts` & `dashboard/layout.tsx` penanganan `401` vs `403`, `OverviewPage` 6 fetch paralel, otorisasi dinamis `purpose` upload media).
+  - Desain **39 canonical permissions** (`<resource>:<action>`), `token_version` untuk revokasi JWT instan tanpa Redis, aturan anti-lockout, serta hirarki menu fleksibel maksimal 2 level (`group`/`item`/`external`, label & ikon yang dapat diubah langsung oleh admin, `menu_roles` scoping, dan *empty group pruning*).
+  - DDL migrasi PostgreSQL lengkap + seed idempoten + matriks permission seluruh `71` route (`48` eksisting + `23` route baru) + DTO TypeScript 1:1 dan contoh payload JSON.
+- **File Dibuat/Diubah:** `rbac_menu_analysis.md`, `.agents/docs/AI_WORKLOG.md`.
+- **Verifikasi:** Dokumen root `rbac_menu_analysis.md` tervalidasi ada dan rapi (tanpa perubahan kode runtime TypeScript/Next.js).
+
+
+## [RBAC & Flexible Admin Menu Frontend] - Implementasi Penuh Sesuai `rbac_api_contract.md`
+- **Tanggal & Waktu:** 2026-12-09 17:48 WIB
+- **Ringkasan Perubahan:** Mengimplementasikan sistem **Multi-User RBAC (39 Permissions, Roles, Admin Users)** dan **Flexible Admin Menu** di seluruh frontend admin sesuai kontrak backend commit `0cccee4`:
+  1. **Pemisahan `401` vs `403` & Auth v2 + Logout (`POST /api/auth/logout`):** Memperbaiki `lib/auth.ts` dan `app/(dashboard)/dashboard/layout.tsx` agar hanya `401 Unauthorized` yang menghapus cookie token & redirect ke `/pbc-login?reason=expired`, sementara `403 Forbidden` mempertahankan sesi dan menampilkan `<AccessDeniedView>`. Menambahkan `lib/rbac.ts`, `AdminSessionProvider`, serta pemetaan pesan error RBAC & anti-lockout `409` di `lib/api-client.ts`.
+  2. **Sidebar Dinamis 2-Level (`DashboardShell`) & Overview Terpadu (`GET /api/admin/overview`):** Mengganti `NAV_ITEMS` statis dengan render pohon `menus[]` dari `/api/admin/me` (`group` collapsible, `item` internal, `external` link, dan peta 24 ikon Lucide) serta beralih ke `GET /api/admin/overview` dengan penyembunyian otomatis metrik `null`.
+  3. **Permission Guard Client-Side di Seluruh Modul CMS Eksisting:** Menambahkan guard `can(...)` / `canAny(...)` pada `profile`, `services`, `advantages`, `gears`, `workflows`, `projects` (`ProjectGalleryModal`), dan `share-links` (`ShareLinkDetailModal`).
+  4. **3 Halaman Manajemen Baru:** Membangun `/dashboard/users` (CRUD, pencarian, filter status aktif, reset kata sandi, anti-lockout), `/dashboard/roles` (CRUD peran & matriks izin terkelompok per resource, proteksi `super_admin` & `is_system`), dan `/dashboard/menus` (rename label menu sistem/kustom, pemilih 24 ikon Lucide, kontrol visibilitas, pembatasan peran, reorder 2-level, & Reset Default).
+- **File Dibuat/Diubah:** `lib/{rbac,auth,api-client}.ts`, `components/{AdminSessionProvider,DashboardShell,StatusFeedback}.tsx`, `app/pbc-login/page.tsx`, `app/(dashboard)/dashboard/layout.tsx`, `app/(dashboard)/dashboard/{users,roles,menus}/page.tsx`, `modules/dashboard/{auth,overview,profile,services,advantages,gears,workflows,projects,share-links,users,roles,menus}/*`, `.agents/docs/{ARCHITECTURE,AI_WORKLOG}.md`.
+- **Verifikasi:** `STYLE_HITS=0`, `npx tsc --noEmit` lulus (exit code `0`), `npm run lint` lulus (exit code `0`, 0 error/warning), dan `npm run build` lulus penuh (exit code `0`, seluruh 18 rute terkompilasi bersih).

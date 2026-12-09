@@ -116,6 +116,57 @@ export function mapApiErrorMessage(status: number, rawMessage?: string): string 
   if (normalized.includes('invalid username or password')) {
     return 'Nama pengguna atau kata sandi tidak sesuai.';
   }
+  if (normalized.includes('account is disabled')) {
+    return 'Akun admin ini sedang dinonaktifkan. Hubungi Super Admin untuk mengaktifkannya kembali.';
+  }
+  if (
+    normalized.includes('session is invalid') ||
+    normalized.includes('has been revoked')
+  ) {
+    return 'Sesi Anda telah berakhir atau dicabut. Silakan masuk kembali.';
+  }
+  if (normalized.includes('missing required permission')) {
+    return 'Anda tidak memiliki izin untuk mengakses atau melakukan tindakan pada fitur ini.';
+  }
+  if (normalized.includes('username or email already exists')) {
+    return 'Nama pengguna atau email sudah terdaftar. Gunakan nilai lain.';
+  }
+  if (normalized.includes('email already exists')) {
+    return 'Alamat email tersebut sudah digunakan oleh akun admin lain.';
+  }
+  if (normalized.includes('role code already exists')) {
+    return 'Kode peran sudah digunakan. Pilih kode unik lainnya.';
+  }
+  if (normalized.includes('menu_key already exists')) {
+    return 'Kunci menu (menu_key) sudah terdaftar. Gunakan kunci unik lainnya.';
+  }
+  if (normalized.includes('system role cannot be deleted')) {
+    return 'Peran sistem bawaan tidak dapat dihapus.';
+  }
+  if (normalized.includes('system role cannot be deactivated')) {
+    return 'Peran sistem bawaan tidak boleh dinonaktifkan.';
+  }
+  if (normalized.includes('super_admin permissions cannot be modified')) {
+    return 'Daftar izin peran Super Admin selalu penuh dan tidak dapat diubah.';
+  }
+  if (normalized.includes('still assigned to one or more admin users')) {
+    return 'Peran ini masih digunakan oleh satu atau lebih akun admin. Lepaskan peran dari pengguna terkait terlebih dahulu.';
+  }
+  if (normalized.includes('cannot remove roles:update from your own active role')) {
+    return 'Anda tidak dapat mencabut izin roles:update dari peran aktif Anda sendiri.';
+  }
+  if (normalized.includes('cannot delete your own account')) {
+    return 'Anda tidak dapat menghapus akun yang sedang Anda gunakan saat ini.';
+  }
+  if (normalized.includes('cannot deactivate your own account')) {
+    return 'Anda tidak dapat menonaktifkan akun yang sedang Anda gunakan saat ini.';
+  }
+  if (normalized.includes('last active super admin')) {
+    return 'Minimal harus ada satu akun Super Admin aktif yang tersisa di sistem.';
+  }
+  if (normalized.includes('system menu cannot be deleted')) {
+    return 'Menu sistem bawaan tidak dapat dihapus, namun Anda dapat mengubah nama atau menyembunyikannya.';
+  }
   if (normalized.includes('invalid request body')) {
     return 'Format data yang dikirim tidak sesuai. Periksa kembali isian Anda.';
   }

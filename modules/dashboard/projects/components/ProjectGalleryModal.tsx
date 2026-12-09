@@ -34,6 +34,7 @@ import { validateImageFile } from '@/utils/image-validation';
 function GalleryImageCard({
   projectId,
   image,
+  canManageGallery,
   canMoveUp,
   canMoveDown,
   isReordering,
@@ -44,6 +45,7 @@ function GalleryImageCard({
 }: {
   projectId: string;
   image: AdminProjectImage;
+  canManageGallery: boolean;
   canMoveUp: boolean;
   canMoveDown: boolean;
   isReordering: boolean;
@@ -114,100 +116,115 @@ function GalleryImageCard({
             Watermark
           </span>
         ) : null}
-        <div className="absolute top-2 left-2 flex items-center gap-1">
-          <button
-            type="button"
-            disabled={!canMoveUp || busy}
-            onClick={() => onMove('up')}
-            aria-label="Geser foto ke posisi lebih awal"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#0b111e]/75 text-[#f8fafc] transition-opacity hover:bg-[#0b111e] disabled:opacity-35"
-          >
-            <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            disabled={!canMoveDown || busy}
-            onClick={() => onMove('down')}
-            aria-label="Geser foto ke posisi berikutnya"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#0b111e]/75 text-[#f8fafc] transition-opacity hover:bg-[#0b111e] disabled:opacity-35"
-          >
-            <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-        </div>
+        {canManageGallery ? (
+          <div className="absolute top-2 left-2 flex items-center gap-1">
+            <button
+              type="button"
+              disabled={!canMoveUp || busy}
+              onClick={() => onMove('up')}
+              aria-label="Geser foto ke posisi lebih awal"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#0b111e]/75 text-[#f8fafc] transition-opacity hover:bg-[#0b111e] disabled:opacity-35"
+            >
+              <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              disabled={!canMoveDown || busy}
+              onClick={() => onMove('down')}
+              aria-label="Geser foto ke posisi berikutnya"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#0b111e]/75 text-[#f8fafc] transition-opacity hover:bg-[#0b111e] disabled:opacity-35"
+            >
+              <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        ) : null}
       </div>
 
-      <form onSubmit={handleSave} className="space-y-3 p-3.5 sm:p-4">
-        <div className="min-w-0">
-          <label
-            htmlFor={`caption-${image.id}`}
-            className="mb-1 block text-[11px] font-medium text-ink-muted"
-          >
-            Keterangan (Caption)
-          </label>
-          <input
-            id={`caption-${image.id}`}
-            type="text"
-            value={caption}
-            onChange={(e) => setCaption(e.target.value)}
-            disabled={busy}
-            placeholder="Keterangan singkat foto..."
-            className={`${inputCls} min-h-10 py-2 text-xs`}
-          />
-        </div>
-
-        <div className="flex items-end gap-2">
-          <div className="w-20 shrink-0">
+      {canManageGallery ? (
+        <form onSubmit={handleSave} className="space-y-3 p-3.5 sm:p-4">
+          <div className="min-w-0">
             <label
-              htmlFor={`order-${image.id}`}
+              htmlFor={`caption-${image.id}`}
               className="mb-1 block text-[11px] font-medium text-ink-muted"
             >
-              Urutan
+              Keterangan (Caption)
             </label>
             <input
-              id={`order-${image.id}`}
-              type="number"
-              min={0}
-              step={1}
-              value={sortOrder}
-              onChange={(e) => setSortOrder(e.target.value)}
+              id={`caption-${image.id}`}
+              type="text"
+              value={caption}
+              onChange={(e) => setCaption(e.target.value)}
               disabled={busy}
-              className={`${numberInputCls} min-h-10 py-2 text-xs`}
+              placeholder="Keterangan singkat foto..."
+              className={`${inputCls} min-h-10 py-2 text-xs`}
             />
           </div>
 
-          <button
-            type="submit"
-            disabled={busy || !hasChanges}
-            className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] bg-primary px-3 py-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
-          >
-            <Save className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{updateMutation.isPending ? 'Simpan...' : 'Simpan'}</span>
-          </button>
+          <div className="flex items-end gap-2">
+            <div className="w-20 shrink-0">
+              <label
+                htmlFor={`order-${image.id}`}
+                className="mb-1 block text-[11px] font-medium text-ink-muted"
+              >
+                Urutan
+              </label>
+              <input
+                id={`order-${image.id}`}
+                type="number"
+                min={0}
+                step={1}
+                value={sortOrder}
+                onChange={(e) => setSortOrder(e.target.value)}
+                disabled={busy}
+                className={`${numberInputCls} min-h-10 py-2 text-xs`}
+              />
+            </div>
 
-          <button
-            type="button"
-            onClick={() => onRequestDelete(image)}
-            disabled={busy}
-            aria-label={`Hapus foto urutan ${image.sort_order}`}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-danger/35 bg-danger-soft text-danger transition-colors hover:bg-danger/15 disabled:opacity-50"
-          >
-            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+            <button
+              type="submit"
+              disabled={busy || !hasChanges}
+              className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] bg-primary px-3 py-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50"
+            >
+              <Save className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{updateMutation.isPending ? 'Simpan...' : 'Simpan'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onRequestDelete(image)}
+              disabled={busy}
+              aria-label={`Hapus foto urutan ${image.sort_order}`}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border border-danger/35 bg-danger-soft text-danger transition-colors hover:bg-danger/15 disabled:opacity-50"
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+
+          {fieldError ? <p className={errorCls}>{fieldError}</p> : null}
+        </form>
+      ) : (
+        <div className="space-y-1 p-3.5 sm:p-4">
+          <p className="text-[11px] font-medium tabular-nums text-ink-muted">
+            Urutan #{image.sort_order}
+          </p>
+          <p className="text-xs text-ink">
+            {image.caption || 'Tanpa keterangan foto'}
+          </p>
         </div>
-
-        {fieldError ? <p className={errorCls}>{fieldError}</p> : null}
-      </form>
+      )}
     </div>
   );
 }
 
 interface ProjectGalleryModalProps {
   project: AdminProject | null;
+  canManageGallery?: boolean;
   onClose: () => void;
 }
 
 export function ProjectGalleryModal({
   project,
+  canManageGallery = true,
   onClose,
 }: ProjectGalleryModalProps) {
   const projectId = project?.id ?? null;
@@ -406,53 +423,55 @@ export function ProjectGalleryModal({
             />
           ) : null}
 
-          <div className="space-y-3 rounded-[var(--radius-md)] border border-border bg-surface-subtle/55 p-4">
-            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-              <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-ink">
-                <input
-                  type="checkbox"
-                  checked={applyWatermark}
-                  onChange={(e) => setApplyWatermark(e.target.checked)}
-                  disabled={Boolean(uploadProgress)}
-                  className="h-4 w-4 accent-primary"
-                />
-                <span>Terapkan watermark halus (&copy; Brian Chandra)</span>
-              </label>
+          {canManageGallery ? (
+            <div className="space-y-3 rounded-[var(--radius-md)] border border-border bg-surface-subtle/55 p-4">
+              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-ink">
+                  <input
+                    type="checkbox"
+                    checked={applyWatermark}
+                    onChange={(e) => setApplyWatermark(e.target.checked)}
+                    disabled={Boolean(uploadProgress)}
+                    className="h-4 w-4 accent-primary"
+                  />
+                  <span>Terapkan watermark halus (&copy; Brian Chandra)</span>
+                </label>
 
-              <label
-                htmlFor="gallery-multi-upload"
-                className={`${buttonPrimaryCls} w-full cursor-pointer sm:w-auto ${
-                  uploadProgress ? 'pointer-events-none opacity-60' : ''
-                }`}
-              >
-                {uploadProgress ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    <span>{uploadProgress}</span>
-                  </>
-                ) : (
-                  <>
-                    <Upload className="h-4 w-4" aria-hidden="true" />
-                    <span>Pilih &amp; Unggah Banyak Foto</span>
-                  </>
-                )}
-              </label>
-              <input
-                id="gallery-multi-upload"
-                type="file"
-                multiple
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(e) => void handleMultiFileUpload(e)}
-                disabled={Boolean(uploadProgress)}
-                className="sr-only"
-              />
+                <label
+                  htmlFor="gallery-multi-upload"
+                  className={`${buttonPrimaryCls} w-full cursor-pointer sm:w-auto ${
+                    uploadProgress ? 'pointer-events-none opacity-60' : ''
+                  }`}
+                >
+                  {uploadProgress ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      <span>{uploadProgress}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="h-4 w-4" aria-hidden="true" />
+                      <span>Pilih &amp; Unggah Banyak Foto</span>
+                    </>
+                  )}
+                </label>
+                <input
+                  id="gallery-multi-upload"
+                  type="file"
+                  multiple
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => void handleMultiFileUpload(e)}
+                  disabled={Boolean(uploadProgress)}
+                  className="sr-only"
+                />
+              </div>
+              <p className="text-xs text-ink-muted">
+                Mendukung JPG, PNG, dan WebP hingga 40 MB per berkas. Gambar
+                otomatis dioptimalkan maksimal 1920px dan &le; 3 MB sebelum
+                diunggah via presigned URL (maks. 20 foto per unggahan).
+              </p>
             </div>
-            <p className="text-xs text-ink-muted">
-              Mendukung JPG, PNG, dan WebP hingga 40 MB per berkas. Gambar
-              otomatis dioptimalkan maksimal 1920px dan &le; 3 MB sebelum
-              diunggah via presigned URL (maks. 20 foto per unggahan).
-            </p>
-          </div>
+          ) : null}
 
           {isLoading ? (
             <DashboardListSkeleton rows={3} />
@@ -486,6 +505,7 @@ export function ProjectGalleryModal({
                   key={`${img.id}-${img.caption ?? ''}-${img.sort_order}`}
                   projectId={project?.id ?? ''}
                   image={img}
+                  canManageGallery={canManageGallery}
                   canMoveUp={idx > 0}
                   canMoveDown={idx < images.length - 1}
                   isReordering={isReordering}

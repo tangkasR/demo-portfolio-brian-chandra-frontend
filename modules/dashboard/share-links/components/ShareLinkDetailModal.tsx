@@ -31,10 +31,12 @@ import { buttonSecondaryCls, inputCls } from '@/utils/form-styles';
 function IpRecordRow({
   linkId,
   record,
+  canManageIps,
   onFeedback,
 }: {
   linkId: string;
   record: ShareLinkIpRecord;
+  canManageIps: boolean;
   onFeedback: (feedback: {
     variant: 'success' | 'error';
     message: string;
@@ -114,91 +116,97 @@ function IpRecordRow({
           ) : null}
         </div>
 
-        <button
-          type="button"
-          disabled={updateIpMutation.isPending}
-          onClick={() =>
-            applyIpUpdate(
-              isBlocked ? 'allowed' : 'blocked',
-              record.expires_at ?? null,
-            )
-          }
-          className={
-            isBlocked
-              ? 'inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border border-success/35 bg-success-soft px-3.5 py-2 text-xs font-medium text-success transition-colors hover:bg-success/15 disabled:opacity-50 sm:w-auto'
-              : 'inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border border-danger/35 bg-danger-soft px-3.5 py-2 text-xs font-medium text-danger transition-colors hover:bg-danger/15 disabled:opacity-50 sm:w-auto'
-          }
-        >
-          {isBlocked ? (
-            <>
-              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Izinkan IP</span>
-            </>
-          ) : (
-            <>
-              <ShieldBan className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Blokir IP</span>
-            </>
-          )}
-        </button>
-      </div>
-
-      <div className="flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:items-end">
-        <div className="min-w-0 flex-1">
-          <label
-            htmlFor={`ip-exp-${record.id}`}
-            className="mb-1 block text-[11px] font-medium text-ink-muted"
-          >
-            Kedaluwarsa Khusus IP Ini
-          </label>
-          <input
-            id={`ip-exp-${record.id}`}
-            type="datetime-local"
-            value={expiresLocal}
-            onChange={(e) => setExpiresLocal(e.target.value)}
-            disabled={updateIpMutation.isPending}
-            className={`${inputCls} min-h-10 py-2 text-xs`}
-          />
-        </div>
-
-        <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
+        {canManageIps ? (
           <button
             type="button"
             disabled={updateIpMutation.isPending}
             onClick={() =>
-              applyIpUpdate(record.status, datetimeLocalInputToIso(expiresLocal))
+              applyIpUpdate(
+                isBlocked ? 'allowed' : 'blocked',
+                record.expires_at ?? null,
+              )
             }
-            className="inline-flex min-h-10 flex-1 items-center justify-center rounded-[var(--radius-sm)] bg-primary px-3.5 py-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50 sm:flex-none"
+            className={
+              isBlocked
+                ? 'inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border border-success/35 bg-success-soft px-3.5 py-2 text-xs font-medium text-success transition-colors hover:bg-success/15 disabled:opacity-50 sm:w-auto'
+                : 'inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius-sm)] border border-danger/35 bg-danger-soft px-3.5 py-2 text-xs font-medium text-danger transition-colors hover:bg-danger/15 disabled:opacity-50 sm:w-auto'
+            }
           >
-            {updateIpMutation.isPending ? 'Menyimpan...' : 'Simpan Batas'}
+            {isBlocked ? (
+              <>
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Izinkan IP</span>
+              </>
+            ) : (
+              <>
+                <ShieldBan className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Blokir IP</span>
+              </>
+            )}
           </button>
+        ) : null}
+      </div>
 
-          {record.expires_at || expiresLocal ? (
+      {canManageIps ? (
+        <div className="flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:items-end">
+          <div className="min-w-0 flex-1">
+            <label
+              htmlFor={`ip-exp-${record.id}`}
+              className="mb-1 block text-[11px] font-medium text-ink-muted"
+            >
+              Kedaluwarsa Khusus IP Ini
+            </label>
+            <input
+              id={`ip-exp-${record.id}`}
+              type="datetime-local"
+              value={expiresLocal}
+              onChange={(e) => setExpiresLocal(e.target.value)}
+              disabled={updateIpMutation.isPending}
+              className={`${inputCls} min-h-10 py-2 text-xs`}
+            />
+          </div>
+
+          <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
             <button
               type="button"
               disabled={updateIpMutation.isPending}
-              onClick={() => {
-                setExpiresLocal('');
-                applyIpUpdate(record.status, null);
-              }}
-              className="inline-flex min-h-10 flex-1 items-center justify-center rounded-[var(--radius-sm)] border border-border bg-surface-subtle px-3.5 py-2 text-xs font-medium text-ink-muted transition-colors hover:text-ink disabled:opacity-50 sm:flex-none"
+              onClick={() =>
+                applyIpUpdate(record.status, datetimeLocalInputToIso(expiresLocal))
+              }
+              className="inline-flex min-h-10 flex-1 items-center justify-center rounded-[var(--radius-sm)] bg-primary px-3.5 py-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-50 sm:flex-none"
             >
-              Hapus Batas
+              {updateIpMutation.isPending ? 'Menyimpan...' : 'Simpan Batas'}
             </button>
-          ) : null}
+
+            {record.expires_at || expiresLocal ? (
+              <button
+                type="button"
+                disabled={updateIpMutation.isPending}
+                onClick={() => {
+                  setExpiresLocal('');
+                  applyIpUpdate(record.status, null);
+                }}
+                className="inline-flex min-h-10 flex-1 items-center justify-center rounded-[var(--radius-sm)] border border-border bg-surface-subtle px-3.5 py-2 text-xs font-medium text-ink-muted transition-colors hover:text-ink disabled:opacity-50 sm:flex-none"
+              >
+                Hapus Batas
+              </button>
+            ) : null}
+          </div>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }
 
 interface ShareLinkDetailModalProps {
   linkId: string | null;
+  canManageIps?: boolean;
   onClose: () => void;
 }
 
 export function ShareLinkDetailModal({
   linkId,
+  canManageIps = true,
   onClose,
 }: ShareLinkDetailModalProps) {
   const { data: detail, isLoading, isFetching, isError, error, refetch } =
@@ -365,6 +373,7 @@ export function ShareLinkDetailModal({
                     key={`${record.id}-${record.status}-${record.expires_at ?? 'none'}`}
                     linkId={detail.id}
                     record={record}
+                    canManageIps={canManageIps}
                     onFeedback={setFeedback}
                   />
                 ))}

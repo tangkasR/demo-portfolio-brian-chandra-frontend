@@ -13,7 +13,9 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react';
+import { useAdminSession } from '@/components/AdminSessionProvider';
 import {
+  AccessDeniedView,
   ConfirmDeleteModal,
   DashboardEmptyState,
   DashboardListSkeleton,
@@ -45,7 +47,15 @@ type ProjectFilter = 'all' | 'published' | 'draft' | 'featured';
 
 const PAGE_LIMIT = 12;
 
-export function ProjectsPage() {
+function ProjectsPageContent({
+  canCreate,
+  canUpdate,
+  canDelete,
+}: {
+  canCreate: boolean;
+  canUpdate: boolean;
+  canDelete: boolean;
+}) {
   const [page, setPage] = useState(1);
   const [filter, setFilter] = useState<ProjectFilter>('all');
 
@@ -290,6 +300,10 @@ export function ProjectsPage() {
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
   const totalPages = Math.max(1, Math.ceil(meta.total / meta.limit));
 
+  if (isError && isApiError(error) && error.status === 403) {
+    return <AccessDeniedView requiredPermission="projects:read" />;
+  }
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end">
@@ -303,14 +317,16 @@ export function ProjectsPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className={`${buttonPrimaryCls} w-full shrink-0 sm:w-auto`}
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>Tambah Proyek</span>
-        </button>
+        {canCreate ? (
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className={`${buttonPrimaryCls} w-full shrink-0 sm:w-auto`}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>Tambah Proyek</span>
+          </button>
+        ) : null}
       </header>
 
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
@@ -396,14 +412,16 @@ export function ProjectsPage() {
           }
           action={
             filter === 'all' ? (
-              <button
-                type="button"
-                onClick={openCreateModal}
-                className={buttonPrimaryCls}
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                <span>Tambah Proyek</span>
-              </button>
+              canCreate ? (
+                <button
+                  type="button"
+                  onClick={openCreateModal}
+                  className={buttonPrimaryCls}
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  <span>Tambah Proyek</span>
+                </button>
+              ) : undefined
             ) : (
               <button
                 type="button"
@@ -512,22 +530,26 @@ export function ProjectsPage() {
                       />
                       <span>Galeri Foto</span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => openEditModal(project)}
-                      className={buttonSecondaryCls}
-                    >
-                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Ubah &amp; Media</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeletingProject(project)}
-                      className={buttonDangerSubtleCls}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Hapus</span>
-                    </button>
+                    {canUpdate ? (
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(project)}
+                        className={buttonSecondaryCls}
+                      >
+                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Ubah &amp; Media</span>
+                      </button>
+                    ) : null}
+                    {canDelete ? (
+                      <button
+                        type="button"
+                        onClick={() => setDeletingProject(project)}
+                        className={buttonDangerSubtleCls}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Hapus</span>
+                      </button>
+                    ) : null}
                   </div>
                 </div>
               );
@@ -588,6 +610,7 @@ export function ProjectsPage() {
       <ProjectGalleryModal
         key={galleryProject?.id ?? 'gallery-closed'}
         project={galleryProject}
+        canManageGallery={canUpdate}
         onClose={() => {
           setGalleryProjectId(null);
           setGalleryFallback(null);
@@ -603,5 +626,21 @@ export function ProjectsPage() {
         isDeleting={deleteMutation.isPending}
       />
     </div>
+  );
+}
+
+export function ProjectsPage() {
+  const { can } = useAdminSession();
+
+  if (!can('projects:read')) {
+    return <AccessDeniedView requiredPermission="projects:read" />;
+  }
+
+  return (
+    <ProjectsPageContent
+      canCreate={can('projects:create')}
+      canUpdate={can('projects:update')}
+      canDelete={can('projects:delete')}
+    />
   );
 }

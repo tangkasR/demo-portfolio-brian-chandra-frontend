@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useAdminSession } from '@/components/AdminSessionProvider';
 import {
+  AccessDeniedView,
   ConfirmDeleteModal,
   DashboardEmptyState,
   DashboardListSkeleton,
@@ -27,7 +29,15 @@ import {
   buttonSecondaryCls,
 } from '@/utils/form-styles';
 
-export function AdvantagesPage() {
+function AdvantagesPageContent({
+  canCreate,
+  canUpdate,
+  canDelete,
+}: {
+  canCreate: boolean;
+  canUpdate: boolean;
+  canDelete: boolean;
+}) {
   const { data: advantages = [], isLoading, isError, error, refetch } =
     useAdminAdvantagesQuery();
   const createMutation = useCreateAdvantageMutation();
@@ -154,6 +164,10 @@ export function AdvantagesPage() {
       ? Math.max(...advantages.map((a) => a.sort_order)) + 1
       : 1;
 
+  if (isError && isApiError(error) && error.status === 403) {
+    return <AccessDeniedView requiredPermission="advantages:read" />;
+  }
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end">
@@ -167,14 +181,16 @@ export function AdvantagesPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className={`${buttonPrimaryCls} w-full shrink-0 sm:w-auto`}
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>Tambah Keunggulan</span>
-        </button>
+        {canCreate ? (
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className={`${buttonPrimaryCls} w-full shrink-0 sm:w-auto`}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>Tambah Keunggulan</span>
+          </button>
+        ) : null}
       </header>
 
       {feedback ? (
@@ -210,14 +226,16 @@ export function AdvantagesPage() {
           title="Belum ada poin keunggulan"
           description="Tambahkan poin nilai tambah utama agar calon klien memahami standar layanan studio."
           action={
-            <button
-              type="button"
-              onClick={openCreateModal}
-              className={buttonPrimaryCls}
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Tambah Keunggulan</span>
-            </button>
+            canCreate ? (
+              <button
+                type="button"
+                onClick={openCreateModal}
+                className={buttonPrimaryCls}
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>Tambah Keunggulan</span>
+              </button>
+            ) : undefined
           }
         />
       ) : (
@@ -252,44 +270,53 @@ export function AdvantagesPage() {
                 ) : null}
               </div>
 
-              <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
-                <button
-                  type="button"
-                  onClick={() => handleMove(idx, -1)}
-                  disabled={idx === 0 || reorderMutation.isPending}
-                  aria-label={`Naikkan urutan ${item.point_text}`}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-sm)] border border-border bg-surface text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ArrowUp className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleMove(idx, 1)}
-                  disabled={
-                    idx === advantages.length - 1 || reorderMutation.isPending
-                  }
-                  aria-label={`Turunkan urutan ${item.point_text}`}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-sm)] border border-border bg-surface text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ArrowDown className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openEditModal(item)}
-                  className={`${buttonSecondaryCls} flex-1 sm:flex-none`}
-                >
-                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Ubah</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDeletingItem(item)}
-                  className={`${buttonDangerSubtleCls} flex-1 sm:flex-none`}
-                >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Hapus</span>
-                </button>
-              </div>
+              {canUpdate || canDelete ? (
+                <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
+                  {canUpdate ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleMove(idx, -1)}
+                        disabled={idx === 0 || reorderMutation.isPending}
+                        aria-label={`Naikkan urutan ${item.point_text}`}
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-sm)] border border-border bg-surface text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleMove(idx, 1)}
+                        disabled={
+                          idx === advantages.length - 1 ||
+                          reorderMutation.isPending
+                        }
+                        aria-label={`Turunkan urutan ${item.point_text}`}
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-sm)] border border-border bg-surface text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(item)}
+                        className={`${buttonSecondaryCls} flex-1 sm:flex-none`}
+                      >
+                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Ubah</span>
+                      </button>
+                    </>
+                  ) : null}
+                  {canDelete ? (
+                    <button
+                      type="button"
+                      onClick={() => setDeletingItem(item)}
+                      className={`${buttonDangerSubtleCls} flex-1 sm:flex-none`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Hapus</span>
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           ))}
         </div>
@@ -314,5 +341,21 @@ export function AdvantagesPage() {
         isDeleting={deleteMutation.isPending}
       />
     </div>
+  );
+}
+
+export function AdvantagesPage() {
+  const { can } = useAdminSession();
+
+  if (!can('advantages:read')) {
+    return <AccessDeniedView requiredPermission="advantages:read" />;
+  }
+
+  return (
+    <AdvantagesPageContent
+      canCreate={can('advantages:create')}
+      canUpdate={can('advantages:update')}
+      canDelete={can('advantages:delete')}
+    />
   );
 }

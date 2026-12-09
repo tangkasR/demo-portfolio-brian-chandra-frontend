@@ -3,7 +3,9 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { Layers, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useAdminSession } from '@/components/AdminSessionProvider';
 import {
+  AccessDeniedView,
   ConfirmDeleteModal,
   DashboardEmptyState,
   DashboardListSkeleton,
@@ -37,7 +39,17 @@ type DeleteTarget =
   | { kind: 'category'; category: AdminGear }
   | { kind: 'item'; category: AdminGear; item: AdminGearItem };
 
-export function GearsPage() {
+function GearsPageContent({
+  canCreateCategory,
+  canCreateItem,
+  canUpdate,
+  canDelete,
+}: {
+  canCreateCategory: boolean;
+  canCreateItem: boolean;
+  canUpdate: boolean;
+  canDelete: boolean;
+}) {
   const { data: gears = [], isLoading, isError, error, refetch } =
     useAdminGearsQuery();
 
@@ -236,6 +248,10 @@ export function GearsPage() {
   const isDeleting =
     deleteCategoryMutation.isPending || deleteItemMutation.isPending;
 
+  if (isError && isApiError(error) && error.status === 403) {
+    return <AccessDeniedView requiredPermission="gears:read" />;
+  }
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end">
@@ -249,14 +265,16 @@ export function GearsPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateCategory}
-          className={`${buttonPrimaryCls} w-full shrink-0 sm:w-auto`}
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>Tambah Kategori</span>
-        </button>
+        {canCreateCategory ? (
+          <button
+            type="button"
+            onClick={openCreateCategory}
+            className={`${buttonPrimaryCls} w-full shrink-0 sm:w-auto`}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>Tambah Kategori</span>
+          </button>
+        ) : null}
       </header>
 
       {feedback ? (
@@ -292,14 +310,16 @@ export function GearsPage() {
           title="Belum ada kategori perangkat"
           description="Buat kategori pertama (misalnya Camera atau Lensa), lalu tambahkan unit perangkat beserta fotonya."
           action={
-            <button
-              type="button"
-              onClick={openCreateCategory}
-              className={buttonPrimaryCls}
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Tambah Kategori</span>
-            </button>
+            canCreateCategory ? (
+              <button
+                type="button"
+                onClick={openCreateCategory}
+                className={buttonPrimaryCls}
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>Tambah Kategori</span>
+              </button>
+            ) : undefined
           }
         />
       ) : (
@@ -340,34 +360,42 @@ export function GearsPage() {
                   ) : null}
                 </div>
 
-                <div className="grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
-                  <button
-                    type="button"
-                    onClick={() => openCreateItem(category)}
-                    className={`${buttonPrimaryCls} col-span-2 sm:col-span-1`}
-                  >
-                    <Plus className="h-4 w-4" aria-hidden="true" />
-                    <span>Tambah Item</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openEditCategory(category)}
-                    className={buttonSecondaryCls}
-                  >
-                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Ubah</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setDeleteTarget({ kind: 'category', category })
-                    }
-                    className={buttonDangerSubtleCls}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Hapus</span>
-                  </button>
-                </div>
+                {canCreateItem || canUpdate || canDelete ? (
+                  <div className="grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+                    {canCreateItem ? (
+                      <button
+                        type="button"
+                        onClick={() => openCreateItem(category)}
+                        className={`${buttonPrimaryCls} col-span-2 sm:col-span-1`}
+                      >
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                        <span>Tambah Item</span>
+                      </button>
+                    ) : null}
+                    {canUpdate ? (
+                      <button
+                        type="button"
+                        onClick={() => openEditCategory(category)}
+                        className={buttonSecondaryCls}
+                      >
+                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Ubah</span>
+                      </button>
+                    ) : null}
+                    {canDelete ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDeleteTarget({ kind: 'category', category })
+                        }
+                        className={buttonDangerSubtleCls}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Hapus</span>
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
 
               {category.items.length === 0 ? (
@@ -375,14 +403,16 @@ export function GearsPage() {
                   <span>
                     Belum ada unit perangkat di kategori &ldquo;{category.title}&rdquo;.
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => openCreateItem(category)}
-                    className={buttonSecondaryCls}
-                  >
-                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Tambah Item Pertama</span>
-                  </button>
+                  {canCreateItem ? (
+                    <button
+                      type="button"
+                      onClick={() => openCreateItem(category)}
+                      className={buttonSecondaryCls}
+                    >
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Tambah Item Pertama</span>
+                    </button>
+                  ) : null}
                 </div>
               ) : (
                 <div className="divide-y divide-border">
@@ -440,30 +470,36 @@ export function GearsPage() {
                         </div>
                       </div>
 
-                      <div className="grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
-                        <button
-                          type="button"
-                          onClick={() => openEditItem(category, item)}
-                          className={buttonSecondaryCls}
-                        >
-                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Ubah / Foto</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setDeleteTarget({
-                              kind: 'item',
-                              category,
-                              item,
-                            })
-                          }
-                          className={buttonDangerSubtleCls}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Hapus</span>
-                        </button>
-                      </div>
+                      {canUpdate || canDelete ? (
+                        <div className="grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
+                          {canUpdate ? (
+                            <button
+                              type="button"
+                              onClick={() => openEditItem(category, item)}
+                              className={buttonSecondaryCls}
+                            >
+                              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Ubah / Foto</span>
+                            </button>
+                          ) : null}
+                          {canDelete ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDeleteTarget({
+                                  kind: 'item',
+                                  category,
+                                  item,
+                                })
+                              }
+                              className={buttonDangerSubtleCls}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Hapus</span>
+                            </button>
+                          ) : null}
+                        </div>
+                      ) : null}
                     </div>
                   ))}
                 </div>
@@ -516,5 +552,22 @@ export function GearsPage() {
         isDeleting={isDeleting}
       />
     </div>
+  );
+}
+
+export function GearsPage() {
+  const { can, canAny } = useAdminSession();
+
+  if (!can('gears:read')) {
+    return <AccessDeniedView requiredPermission="gears:read" />;
+  }
+
+  return (
+    <GearsPageContent
+      canCreateCategory={can('gears:create')}
+      canCreateItem={canAny('gears:create', 'gears:update')}
+      canUpdate={can('gears:update')}
+      canDelete={can('gears:delete')}
+    />
   );
 }

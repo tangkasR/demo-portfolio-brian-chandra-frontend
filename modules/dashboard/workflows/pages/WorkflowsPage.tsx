@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { useAdminSession } from '@/components/AdminSessionProvider';
 import {
+  AccessDeniedView,
   ConfirmDeleteModal,
   DashboardEmptyState,
   DashboardListSkeleton,
@@ -26,7 +28,15 @@ import {
   buttonSecondaryCls,
 } from '@/utils/form-styles';
 
-export function WorkflowsPage() {
+function WorkflowsPageContent({
+  canCreate,
+  canUpdate,
+  canDelete,
+}: {
+  canCreate: boolean;
+  canUpdate: boolean;
+  canDelete: boolean;
+}) {
   const { data: workflows = [], isLoading, isError, error, refetch } =
     useAdminWorkflowsQuery();
   const createMutation = useCreateWorkflowMutation();
@@ -122,6 +132,10 @@ export function WorkflowsPage() {
       ? Math.max(...workflows.map((w) => w.step_number)) + 1
       : 1;
 
+  if (isError && isApiError(error) && error.status === 403) {
+    return <AccessDeniedView requiredPermission="workflows:read" />;
+  }
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end">
@@ -135,14 +149,16 @@ export function WorkflowsPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className={`${buttonPrimaryCls} w-full shrink-0 sm:w-auto`}
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>Tambah Tahapan</span>
-        </button>
+        {canCreate ? (
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className={`${buttonPrimaryCls} w-full shrink-0 sm:w-auto`}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>Tambah Tahapan</span>
+          </button>
+        ) : null}
       </header>
 
       {feedback ? (
@@ -178,14 +194,16 @@ export function WorkflowsPage() {
           title="Belum ada tahapan alur kerja"
           description="Tambahkan langkah-langkah alur kerja untuk mendokumentasikan proses produksi studio."
           action={
-            <button
-              type="button"
-              onClick={openCreateModal}
-              className={buttonPrimaryCls}
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Tambah Tahapan</span>
-            </button>
+            canCreate ? (
+              <button
+                type="button"
+                onClick={openCreateModal}
+                className={buttonPrimaryCls}
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>Tambah Tahapan</span>
+              </button>
+            ) : undefined
           }
         />
       ) : (
@@ -211,24 +229,30 @@ export function WorkflowsPage() {
                 ) : null}
               </div>
 
-              <div className="grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
-                <button
-                  type="button"
-                  onClick={() => openEditModal(step)}
-                  className={buttonSecondaryCls}
-                >
-                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Ubah</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDeletingItem(step)}
-                  className={buttonDangerSubtleCls}
-                >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Hapus</span>
-                </button>
-              </div>
+              {canUpdate || canDelete ? (
+                <div className="grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
+                  {canUpdate ? (
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(step)}
+                      className={buttonSecondaryCls}
+                    >
+                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Ubah</span>
+                    </button>
+                  ) : null}
+                  {canDelete ? (
+                    <button
+                      type="button"
+                      onClick={() => setDeletingItem(step)}
+                      className={buttonDangerSubtleCls}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Hapus</span>
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           ))}
         </div>
@@ -253,5 +277,21 @@ export function WorkflowsPage() {
         isDeleting={deleteMutation.isPending}
       />
     </div>
+  );
+}
+
+export function WorkflowsPage() {
+  const { can } = useAdminSession();
+
+  if (!can('workflows:read')) {
+    return <AccessDeniedView requiredPermission="workflows:read" />;
+  }
+
+  return (
+    <WorkflowsPageContent
+      canCreate={can('workflows:create')}
+      canUpdate={can('workflows:update')}
+      canDelete={can('workflows:delete')}
+    />
   );
 }

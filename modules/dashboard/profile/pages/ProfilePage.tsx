@@ -3,7 +3,9 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import Image from 'next/image';
 import { Loader2, Save, Trash2, Upload } from 'lucide-react';
+import { useAdminSession } from '@/components/AdminSessionProvider';
 import {
+  AccessDeniedView,
   DashboardListSkeleton,
   StatusBanner,
 } from '@/components/StatusFeedback';
@@ -44,7 +46,13 @@ function mapProfileToFormValues(profile?: AdminProfile | null): ProfileFormValue
   };
 }
 
-function ProfileFormEditor({ profile }: { profile?: AdminProfile | null }) {
+function ProfileFormEditor({
+  profile,
+  canUpdate,
+}: {
+  profile?: AdminProfile | null;
+  canUpdate: boolean;
+}) {
   const upsertMutation = useUpsertProfileMutation();
 
   const [values, setValues] = useState<ProfileFormValues>(() =>
@@ -250,6 +258,13 @@ function ProfileFormEditor({ profile }: { profile?: AdminProfile | null }) {
 
   return (
     <div className="space-y-6">
+      {!canUpdate ? (
+        <StatusBanner
+          variant="warning"
+          message="Anda membuka profil dalam mode baca saja. Izin profile:update diperlukan untuk mengubah data atau mengunggah foto profil."
+        />
+      ) : null}
+
       {feedback ? (
         <StatusBanner
           variant={feedback.variant}
@@ -288,82 +303,85 @@ function ProfileFormEditor({ profile }: { profile?: AdminProfile | null }) {
             )}
           </div>
 
-          <div className="space-y-3">
-            <label htmlFor="profile-image-input" className={labelCls}>
-              Pilih foto baru (JPG, PNG, WebP — otomatis &le; 3 MB)
-            </label>
-            <input
-              id="profile-image-input"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={handleFileSelect}
-              disabled={isMutating}
-              className="block w-full cursor-pointer text-xs text-ink-muted file:mr-3 file:cursor-pointer file:rounded-[var(--radius-sm)] file:border file:border-border-strong file:bg-surface-subtle file:px-3 file:py-2 file:text-xs file:font-medium file:text-ink hover:file:bg-border/40"
-            />
-            {imageError ? <p className={errorCls}>{imageError}</p> : null}
+          {canUpdate ? (
+            <div className="space-y-3">
+              <label htmlFor="profile-image-input" className={labelCls}>
+                Pilih foto baru (JPG, PNG, WebP — otomatis &le; 3 MB)
+              </label>
+              <input
+                id="profile-image-input"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleFileSelect}
+                disabled={isMutating}
+                className="block w-full cursor-pointer text-xs text-ink-muted file:mr-3 file:cursor-pointer file:rounded-[var(--radius-sm)] file:border file:border-border-strong file:bg-surface-subtle file:px-3 file:py-2 file:text-xs file:font-medium file:text-ink hover:file:bg-border/40"
+              />
+              {imageError ? <p className={errorCls}>{imageError}</p> : null}
 
-            <div className="flex flex-wrap gap-2 pt-1">
-              <button
-                type="button"
-                onClick={handleUploadImage}
-                disabled={!selectedFile || isMutating}
-                className={`${buttonPrimaryCls} w-full`}
-              >
-                {isMutating && pendingAction === 'upload_image' ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    <span>Mengunggah Foto...</span>
-                  </>
-                ) : (
-                  <>
-                    <Upload className="h-4 w-4" aria-hidden="true" />
-                    <span>Unggah Foto Profil</span>
-                  </>
-                )}
-              </button>
-
-              {selectedFile ? (
+              <div className="flex flex-wrap gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => {
-                    setSelectedFile(null);
-                    setPreviewUrl(null);
-                    setImageError(null);
-                  }}
-                  disabled={isMutating}
-                  className={`${buttonSecondaryCls} w-full`}
+                  onClick={handleUploadImage}
+                  disabled={!selectedFile || isMutating}
+                  className={`${buttonPrimaryCls} w-full`}
                 >
-                  Batalkan Pilihan
-                </button>
-              ) : profile?.profile_image_url ? (
-                <button
-                  type="button"
-                  onClick={handleRemoveExistingImage}
-                  disabled={isMutating}
-                  className={`${buttonDangerSubtleCls} w-full`}
-                >
-                  {isMutating && pendingAction === 'remove_image' ? (
+                  {isMutating && pendingAction === 'upload_image' ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      <span>Menghapus Foto...</span>
+                      <span>Mengunggah Foto...</span>
                     </>
                   ) : (
                     <>
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                      <span>Hapus Foto Profil</span>
+                      <Upload className="h-4 w-4" aria-hidden="true" />
+                      <span>Unggah Foto Profil</span>
                     </>
                   )}
                 </button>
-              ) : null}
+
+                {selectedFile ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedFile(null);
+                      setPreviewUrl(null);
+                      setImageError(null);
+                    }}
+                    disabled={isMutating}
+                    className={`${buttonSecondaryCls} w-full`}
+                  >
+                    Batalkan Pilihan
+                  </button>
+                ) : profile?.profile_image_url ? (
+                  <button
+                    type="button"
+                    onClick={handleRemoveExistingImage}
+                    disabled={isMutating}
+                    className={`${buttonDangerSubtleCls} w-full`}
+                  >
+                    {isMutating && pendingAction === 'remove_image' ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        <span>Menghapus Foto...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        <span>Hapus Foto Profil</span>
+                      </>
+                    )}
+                  </button>
+                ) : null}
+              </div>
             </div>
-          </div>
+          ) : null}
         </section>
 
         <section
           aria-label="Formulir informasi personal"
           className="rounded-[var(--radius-md)] border border-border bg-surface p-4 sm:p-6 lg:col-span-8"
         >
-          <form onSubmit={handleSubmit} noValidate className="space-y-5">
+          <fieldset disabled={!canUpdate || isMutating} className="space-y-5">
+            <form onSubmit={handleSubmit} noValidate className="space-y-5">
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div>
                 <label htmlFor="brand_name" className={labelCls}>
@@ -564,34 +582,41 @@ function ProfileFormEditor({ profile }: { profile?: AdminProfile | null }) {
               </div>
             </div>
 
-            <div className="flex justify-end border-t border-border pt-5">
-              <button
-                type="submit"
-                disabled={isMutating}
-                className={`${buttonPrimaryCls} w-full sm:w-auto`}
-              >
-                {isMutating && pendingAction === 'save' ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    <span>Menyimpan Profil...</span>
-                  </>
-                ) : (
-                  <>
-                    <Save className="h-4 w-4" aria-hidden="true" />
-                    <span>Simpan Perubahan Profil</span>
-                  </>
-                )}
-              </button>
-            </div>
+            {canUpdate ? (
+              <div className="flex justify-end border-t border-border pt-5">
+                <button
+                  type="submit"
+                  disabled={isMutating}
+                  className={`${buttonPrimaryCls} w-full sm:w-auto`}
+                >
+                  {isMutating && pendingAction === 'save' ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      <span>Menyimpan Profil...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4" aria-hidden="true" />
+                      <span>Simpan Perubahan Profil</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            ) : null}
           </form>
+          </fieldset>
         </section>
       </div>
     </div>
   );
 }
 
-export function ProfilePage() {
+function ProfilePageContent({ canUpdate }: { canUpdate: boolean }) {
   const { data, isLoading, isError, error, refetch } = useAdminProfileQuery();
+
+  if (isError && isApiError(error) && error.status === 403) {
+    return <AccessDeniedView requiredPermission="profile:read" />;
+  }
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -629,8 +654,19 @@ export function ProfilePage() {
         <ProfileFormEditor
           key={data?.updated_at || data?.full_name || 'profile-form'}
           profile={data}
+          canUpdate={canUpdate}
         />
       )}
     </div>
   );
+}
+
+export function ProfilePage() {
+  const { can } = useAdminSession();
+
+  if (!can('profile:read')) {
+    return <AccessDeniedView requiredPermission="profile:read" />;
+  }
+
+  return <ProfilePageContent canUpdate={can('profile:update')} />;
 }

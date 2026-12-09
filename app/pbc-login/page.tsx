@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { isApiError } from '@/lib/api-client';
 import { ADMIN_TOKEN_COOKIE, verifyAdminSession } from '@/lib/auth';
 import {
   LoginForm,
@@ -36,8 +37,12 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       try {
         await verifyAdminSession({ token });
         hasValidSession = true;
-      } catch {
-        initialReason = 'expired';
+      } catch (error) {
+        if (isApiError(error) && error.status === 401) {
+          initialReason = 'expired';
+        } else {
+          initialReason = 'unavailable';
+        }
       }
 
       if (hasValidSession) {

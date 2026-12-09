@@ -1,9 +1,14 @@
 import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { AdminSessionProvider } from '@/components/AdminSessionProvider';
 import { DashboardShell } from '@/components/DashboardShell';
 import { isApiError } from '@/lib/api-client';
-import { ADMIN_TOKEN_COOKIE, verifyAdminSession, type AdminUser } from '@/lib/auth';
+import {
+  ADMIN_TOKEN_COOKIE,
+  verifyAdminSession,
+  type AdminSession,
+} from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,20 +24,24 @@ export default async function DashboardLayout({
     redirect('/pbc-login');
   }
 
-  let admin: AdminUser | null = null;
+  let session: AdminSession | null = null;
   let failureReason: 'expired' | 'unavailable' = 'unavailable';
 
   try {
-    admin = await verifyAdminSession({ token });
+    session = await verifyAdminSession({ token });
   } catch (error) {
-    if (isApiError(error) && (error.status === 401 || error.status === 403)) {
+    if (isApiError(error) && error.status === 401) {
       failureReason = 'expired';
     }
   }
 
-  if (!admin) {
+  if (!session) {
     redirect(`/pbc-login?reason=${failureReason}`);
   }
 
-  return <DashboardShell admin={admin}>{children}</DashboardShell>;
+  return (
+    <AdminSessionProvider initialSession={session}>
+      <DashboardShell>{children}</DashboardShell>
+    </AdminSessionProvider>
+  );
 }

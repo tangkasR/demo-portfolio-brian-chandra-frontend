@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { useAdminSession } from '@/components/AdminSessionProvider';
 import {
+  AccessDeniedView,
   ConfirmDeleteModal,
   DashboardEmptyState,
   DashboardListSkeleton,
@@ -26,7 +28,15 @@ import {
   buttonSecondaryCls,
 } from '@/utils/form-styles';
 
-export function ServicesPage() {
+function ServicesPageContent({
+  canCreate,
+  canUpdate,
+  canDelete,
+}: {
+  canCreate: boolean;
+  canUpdate: boolean;
+  canDelete: boolean;
+}) {
   const { data: services = [], isLoading, isError, error, refetch } =
     useAdminServicesQuery();
   const createMutation = useCreateServiceMutation();
@@ -122,6 +132,10 @@ export function ServicesPage() {
       ? Math.max(...services.map((s) => s.sort_order)) + 1
       : 1;
 
+  if (isError && isApiError(error) && error.status === 403) {
+    return <AccessDeniedView requiredPermission="services:read" />;
+  }
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end">
@@ -135,14 +149,16 @@ export function ServicesPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className={`${buttonPrimaryCls} w-full shrink-0 sm:w-auto`}
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>Tambah Layanan</span>
-        </button>
+        {canCreate ? (
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className={`${buttonPrimaryCls} w-full shrink-0 sm:w-auto`}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>Tambah Layanan</span>
+          </button>
+        ) : null}
       </header>
 
       {feedback ? (
@@ -176,14 +192,16 @@ export function ServicesPage() {
           title="Belum ada layanan"
           description="Tambahkan layanan fotografi pertama Anda agar pengunjung dapat melihat cakupan pekerjaan studio."
           action={
-            <button
-              type="button"
-              onClick={openCreateModal}
-              className={buttonPrimaryCls}
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Tambah Layanan</span>
-            </button>
+            canCreate ? (
+              <button
+                type="button"
+                onClick={openCreateModal}
+                className={buttonPrimaryCls}
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>Tambah Layanan</span>
+              </button>
+            ) : undefined
           }
         />
       ) : (
@@ -218,24 +236,30 @@ export function ServicesPage() {
                 ) : null}
               </div>
 
-              <div className="grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
-                <button
-                  type="button"
-                  onClick={() => openEditModal(service)}
-                  className={buttonSecondaryCls}
-                >
-                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Ubah</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDeletingItem(service)}
-                  className={buttonDangerSubtleCls}
-                >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Hapus</span>
-                </button>
-              </div>
+              {canUpdate || canDelete ? (
+                <div className="grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
+                  {canUpdate ? (
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(service)}
+                      className={buttonSecondaryCls}
+                    >
+                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Ubah</span>
+                    </button>
+                  ) : null}
+                  {canDelete ? (
+                    <button
+                      type="button"
+                      onClick={() => setDeletingItem(service)}
+                      className={buttonDangerSubtleCls}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Hapus</span>
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           ))}
         </div>
@@ -260,5 +284,21 @@ export function ServicesPage() {
         isDeleting={deleteMutation.isPending}
       />
     </div>
+  );
+}
+
+export function ServicesPage() {
+  const { can } = useAdminSession();
+
+  if (!can('services:read')) {
+    return <AccessDeniedView requiredPermission="services:read" />;
+  }
+
+  return (
+    <ServicesPageContent
+      canCreate={can('services:create')}
+      canUpdate={can('services:update')}
+      canDelete={can('services:delete')}
+    />
   );
 }

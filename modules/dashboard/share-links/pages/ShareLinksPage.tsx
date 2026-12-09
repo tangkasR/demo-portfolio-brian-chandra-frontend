@@ -10,7 +10,9 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react';
+import { useAdminSession } from '@/components/AdminSessionProvider';
 import {
+  AccessDeniedView,
   ConfirmDeleteModal,
   DashboardEmptyState,
   DashboardListSkeleton,
@@ -36,7 +38,15 @@ import {
   buttonSecondaryCls,
 } from '@/utils/form-styles';
 
-export function ShareLinksPage() {
+function ShareLinksPageContent({
+  canCreate,
+  canUpdate,
+  canDelete,
+}: {
+  canCreate: boolean;
+  canUpdate: boolean;
+  canDelete: boolean;
+}) {
   const { data: links = [], dataUpdatedAt, isLoading, isError, error, refetch } =
     useAdminShareLinksQuery();
   const createMutation = useCreateShareLinkMutation();
@@ -153,6 +163,10 @@ export function ShareLinksPage() {
     });
   };
 
+  if (isError && isApiError(error) && error.status === 403) {
+    return <AccessDeniedView requiredPermission="share_links:read" />;
+  }
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="flex flex-col justify-between gap-4 border-b border-border pb-5 sm:flex-row sm:items-end">
@@ -166,14 +180,16 @@ export function ShareLinksPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className={`${buttonPrimaryCls} w-full shrink-0 sm:w-auto`}
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>Buat Tautan Klien</span>
-        </button>
+        {canCreate ? (
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className={`${buttonPrimaryCls} w-full shrink-0 sm:w-auto`}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>Buat Tautan Klien</span>
+          </button>
+        ) : null}
       </header>
 
       {feedback ? (
@@ -209,14 +225,16 @@ export function ShareLinksPage() {
           title="Belum ada tautan klien"
           description="Buat tautan akses khusus agar klien dapat membuka galeri proyek lengkap serta video highlight secara pribadi."
           action={
-            <button
-              type="button"
-              onClick={openCreateModal}
-              className={buttonPrimaryCls}
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Buat Tautan Klien</span>
-            </button>
+            canCreate ? (
+              <button
+                type="button"
+                onClick={openCreateModal}
+                className={buttonPrimaryCls}
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>Buat Tautan Klien</span>
+              </button>
+            ) : undefined
           }
         />
       ) : (
@@ -324,23 +342,27 @@ export function ShareLinksPage() {
                     <span>Pantau IP</span>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => openEditModal(item)}
-                    className={buttonSecondaryCls}
-                  >
-                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Ubah</span>
-                  </button>
+                  {canUpdate ? (
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(item)}
+                      className={buttonSecondaryCls}
+                    >
+                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Ubah</span>
+                    </button>
+                  ) : null}
 
-                  <button
-                    type="button"
-                    onClick={() => setDeletingItem(item)}
-                    className={buttonDangerSubtleCls}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Hapus</span>
-                  </button>
+                  {canDelete ? (
+                    <button
+                      type="button"
+                      onClick={() => setDeletingItem(item)}
+                      className={buttonDangerSubtleCls}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Hapus</span>
+                    </button>
+                  ) : null}
                 </div>
               </div>
             );
@@ -360,6 +382,7 @@ export function ShareLinksPage() {
       <ShareLinkDetailModal
         key={detailLinkId ?? 'share-detail-closed'}
         linkId={detailLinkId}
+        canManageIps={canUpdate}
         onClose={() => setDetailLinkId(null)}
       />
 
@@ -372,5 +395,21 @@ export function ShareLinksPage() {
         isDeleting={deleteMutation.isPending}
       />
     </div>
+  );
+}
+
+export function ShareLinksPage() {
+  const { can } = useAdminSession();
+
+  if (!can('share_links:read')) {
+    return <AccessDeniedView requiredPermission="share_links:read" />;
+  }
+
+  return (
+    <ShareLinksPageContent
+      canCreate={can('share_links:create')}
+      canUpdate={can('share_links:update')}
+      canDelete={can('share_links:delete')}
+    />
   );
 }
