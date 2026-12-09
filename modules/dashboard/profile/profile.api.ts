@@ -47,6 +47,7 @@ export async function upsertAdminProfile(
   const payload: Record<string, unknown> = {
     full_name: values.full_name.trim(),
     tagline: nullableTrimmed(values.tagline),
+    tagline_admin: nullableTrimmed(values.tagline_admin),
     bio: values.bio.trim(),
     email: values.email.trim(),
     phone_whatsapp: nullableTrimmed(values.phone_whatsapp),

@@ -6,6 +6,7 @@ export const publicProfileSchema = z.object({
   brand_name: z.string().min(1, 'Nama brand tidak tersedia.'),
   full_name: z.string().min(1, 'Nama lengkap fotografer tidak tersedia.'),
   tagline: z.string().nullable().optional(),
+  tagline_admin: z.string().nullable().optional(),
   bio: z.string().nullable().optional(),
   profile_image_url: nullableUrlSchema,
   profile_image_width: z.number().int().positive().nullable().optional(),

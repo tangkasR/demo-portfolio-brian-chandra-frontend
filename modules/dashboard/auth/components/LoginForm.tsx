@@ -37,7 +37,7 @@ export function LoginForm({ initialReason = null }: LoginFormProps) {
     studioProfile?.brand_name && studioProfile.brand_name !== 'Brian'
       ? studioProfile.brand_name
       : studioProfile?.full_name || 'Brian Chandra';
-  const brandTagline = studioProfile?.tagline?.trim() || null;
+  const brandTagline = studioProfile?.tagline_admin?.trim() || null;
 
   const [values, setValues] = useState<LoginFormValues>({
     username: '',
@@ -132,6 +132,7 @@ export function LoginForm({ initialReason = null }: LoginFormProps) {
               size="md"
               title={brandTitle}
               subtitle={brandTagline}
+              wrapText
             />
           </Link>
         </div>

@@ -21,6 +21,7 @@ export const adminProfileRecordSchema = z.object({
   brand_name: z.string().default(''),
   full_name: z.string().default(''),
   tagline: z.string().nullable().optional(),
+  tagline_admin: z.string().nullable().optional(),
   bio: z.string().nullable().optional(),
   profile_image_url: z.string().nullable().optional(),
   profile_image_width: z.number().int().positive().nullable().optional(),
@@ -68,6 +69,10 @@ export const profileFormSchema = z.object({
     .string()
     .trim()
     .max(255, 'Tagline maksimal 255 karakter.'),
+  tagline_admin: z
+    .string()
+    .trim()
+    .max(255, 'Tagline admin maksimal 255 karakter.'),
   bio: z
     .string()
     .trim()

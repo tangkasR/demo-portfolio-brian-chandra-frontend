@@ -90,7 +90,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     studioProfile?.brand_name && studioProfile.brand_name !== 'Brian'
       ? studioProfile.brand_name
       : studioProfile?.full_name || 'Brian Chandra';
-  const brandTagline = studioProfile?.tagline?.trim() || null;
+  const brandTagline = studioProfile?.tagline_admin?.trim() || null;
 
   const isCollapsed = useSyncExternalStore(
     subscribeSidebar,
@@ -205,7 +205,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
         {!collapsed ? (
           <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
-            <span className="truncate">{node.label}</span>
+            <span className="min-w-0 flex-1 whitespace-normal break-words leading-snug">
+              {node.label}
+            </span>
             {node.menu_type === 'external' ? (
               <ArrowUpRight
                 className="h-3.5 w-3.5 shrink-0 text-ink-muted/80"
@@ -296,12 +298,14 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 aria-expanded={isGroupOpen}
                 className="flex w-full items-center justify-between gap-2 rounded-[var(--radius-sm)] px-3 py-1.5 text-left text-[11px] font-semibold tracking-[0.06em] uppercase text-ink-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
-                <span className="flex min-w-0 items-center gap-2">
+                <span className="flex min-w-0 flex-1 items-center gap-2">
                   <GroupIcon
                     className="h-3.5 w-3.5 shrink-0 text-ink-muted/80"
                     aria-hidden="true"
                   />
-                  <span className="truncate">{node.label}</span>
+                  <span className="min-w-0 flex-1 whitespace-normal break-words text-left leading-snug">
+                    {node.label}
+                  </span>
                 </span>
                 <ChevronDown
                   className={`h-3.5 w-3.5 shrink-0 transition-transform duration-150 ${
@@ -335,7 +339,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           isCollapsed ? 'w-[76px] px-3 py-5' : 'w-64 px-4 py-5'
         }`}
       >
-        <div className="min-h-0 space-y-5 overflow-y-auto overflow-x-visible pr-0.5">
+        <div
+          className={`min-h-0 space-y-5 overflow-y-auto pr-0.5 ${
+            isCollapsed ? 'overflow-x-visible' : 'overflow-x-hidden'
+          }`}
+        >
           {isCollapsed ? (
             <div className="flex flex-col items-center gap-3 border-b border-border pb-4">
               <Link
@@ -362,16 +370,17 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               </button>
             </div>
           ) : (
-            <div className="flex items-center justify-between gap-2 border-b border-border pb-4">
+            <div className="flex items-start justify-between gap-2 border-b border-border pb-4">
               <Link
                 href="/dashboard"
-                className="min-w-0 rounded-[var(--radius-sm)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="min-w-0 flex-1 rounded-[var(--radius-sm)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <BrandLogo
                   variant="full"
                   size="sm"
                   title={brandTitle}
                   subtitle={brandTagline}
+                  wrapText
                 />
               </Link>
               <button
@@ -436,18 +445,19 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
         >
-          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto">
-            <div className="flex items-center justify-between gap-2 border-b border-border pb-4">
+          <div className="min-h-0 flex-1 space-y-5 overflow-x-hidden overflow-y-auto">
+            <div className="flex items-start justify-between gap-2 border-b border-border pb-4">
               <Link
                 href="/dashboard"
                 onClick={() => setDrawerOpenPath(null)}
-                className="min-w-0 rounded-[var(--radius-sm)]"
+                className="min-w-0 flex-1 rounded-[var(--radius-sm)]"
               >
                 <BrandLogo
                   variant="full"
                   size="sm"
                   title={brandTitle}
                   subtitle={brandTagline}
+                  wrapText
                 />
               </Link>
               <button

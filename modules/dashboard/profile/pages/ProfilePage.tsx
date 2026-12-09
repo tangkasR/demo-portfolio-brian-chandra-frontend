@@ -39,6 +39,7 @@ function mapProfileToFormValues(profile?: AdminProfile | null): ProfileFormValue
     brand_name: profile?.brand_name ?? '',
     full_name: profile?.full_name ?? '',
     tagline: profile?.tagline ?? '',
+    tagline_admin: profile?.tagline_admin ?? '',
     bio: profile?.bio ?? '',
     email: profile?.email ?? '',
     phone_whatsapp: profile?.phone_whatsapp ?? '',
@@ -425,23 +426,53 @@ function ProfileFormEditor({
               </div>
             </div>
 
-            <div>
-              <label htmlFor="tagline" className={labelCls}>
-                Tagline
-              </label>
-              <input
-                id="tagline"
-                name="tagline"
-                type="text"
-                value={values.tagline}
-                onChange={(e) => handleFieldChange('tagline', e.target.value)}
-                disabled={isMutating}
-                placeholder="Contoh: Event & Wedding Photographer"
-                className={inputCls}
-              />
-              {fieldErrors.tagline ? (
-                <p className={errorCls}>{fieldErrors.tagline}</p>
-              ) : null}
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <div>
+                <label htmlFor="tagline" className={labelCls}>
+                  Tagline Publik
+                </label>
+                <input
+                  id="tagline"
+                  name="tagline"
+                  type="text"
+                  value={values.tagline}
+                  onChange={(e) => handleFieldChange('tagline', e.target.value)}
+                  disabled={isMutating}
+                  placeholder="Contoh: Event & Wedding Photographer"
+                  className={inputCls}
+                />
+                <p className={helperTextCls}>
+                  Ditampilkan pada header &amp; halaman pembuka portofolio publik.
+                </p>
+                {fieldErrors.tagline ? (
+                  <p className={errorCls}>{fieldErrors.tagline}</p>
+                ) : null}
+              </div>
+
+              <div>
+                <label htmlFor="tagline_admin" className={labelCls}>
+                  Tagline Admin
+                </label>
+                <input
+                  id="tagline_admin"
+                  name="tagline_admin"
+                  type="text"
+                  value={values.tagline_admin}
+                  onChange={(e) =>
+                    handleFieldChange('tagline_admin', e.target.value)
+                  }
+                  disabled={isMutating}
+                  placeholder="Contoh: Studio Portfolio & Client Gallery CMS"
+                  className={inputCls}
+                />
+                <p className={helperTextCls}>
+                  Ditampilkan di bawah nama brand pada bilah samping &amp; login
+                  dasbor admin.
+                </p>
+                {fieldErrors.tagline_admin ? (
+                  <p className={errorCls}>{fieldErrors.tagline_admin}</p>
+                ) : null}
+              </div>
             </div>
 
             <div>

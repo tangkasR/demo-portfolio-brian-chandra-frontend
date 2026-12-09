@@ -4,6 +4,7 @@ export interface BrandLogoProps {
   size?: 'sm' | 'md';
   title?: string;
   subtitle?: string | null;
+  wrapText?: boolean;
   className?: string;
 }
 
@@ -13,6 +14,7 @@ export function BrandLogo({
   size = 'md',
   title = 'Brian Chandra',
   subtitle = null,
+  wrapText = false,
   className = '',
 }: BrandLogoProps) {
   const normalizedSubtitle = subtitle?.trim() || null;
@@ -99,17 +101,29 @@ export function BrandLogo({
   }
 
   return (
-    <span className={`inline-flex min-w-0 items-center gap-2.5 ${className}`}>
+    <span
+      className={`inline-flex min-w-0 max-w-full gap-2.5 ${
+        wrapText ? 'items-start' : 'items-center'
+      } ${className}`}
+    >
       {mark}
-      <span className="flex min-w-0 flex-col text-left">
+      <span className="flex min-w-0 flex-1 flex-col text-left">
         <span
-          className={`truncate font-serif ${titleSizeCls} leading-none font-medium tracking-tight ${titleColorCls}`}
+          className={`font-serif ${titleSizeCls} font-medium tracking-tight ${titleColorCls} ${
+            wrapText
+              ? 'whitespace-normal break-words leading-tight'
+              : 'truncate leading-none'
+          }`}
         >
           {title}
         </span>
         {normalizedSubtitle ? (
           <span
-            className={`mt-1 truncate text-[11px] leading-none font-medium tracking-[0.14em] ${subtitleColorCls}`}
+            className={`mt-1 text-[11px] font-medium ${subtitleColorCls} ${
+              wrapText
+                ? 'whitespace-normal break-words leading-snug tracking-[0.06em]'
+                : 'truncate leading-none tracking-[0.14em]'
+            }`}
           >
             {normalizedSubtitle}
           </span>
